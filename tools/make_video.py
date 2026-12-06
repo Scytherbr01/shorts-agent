@@ -1,7 +1,7 @@
 """Build a vertical Short from a script, using only free, local tools.
 
 Voice: Kokoro (bm_george, British male). Images: SD-Turbo stick-figure frames.
-Captions: word-by-word, burned in with ffmpeg/libass.
+Motion: whiteboard draw-on animation (tools/animate.py). Captions: word-by-word, burned in with ffmpeg/libass.
 
 Usage:
   python3 tools/make_video.py script.json OUT_DIR
@@ -118,17 +118,24 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
 
 def assemble(lines, durs, out, font_dir):
-    segs = []
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from animate import frames as draw_frames
+    # Whiteboard draw-on animation: every picture is drawn stroke by stroke, then holds.
+    enc = subprocess.Popen(["ffmpeg", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
+                            "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast",
+                            "-pix_fmt", "yuv420p", str(out / "anim.mp4")],
+                           stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    cuts, t = [], 0.0
     for i, d in enumerate(durs):
-        frames = max(int(d * FPS), 1)
-        seg = out / f"seg_{i}.mp4"
-        run(["ffmpeg", "-y", "-loop", "1", "-i", str(out / f"img_{i}.png"), "-frames:v", str(frames),
-             "-vf", f"scale={W*2}:{H*2},zoompan=z='min(zoom+0.0006,1.06)':x='iw/2-(iw/zoom/2)':"
-                    f"y='ih/2-(ih/zoom/2)':d={frames}:s={W}x{H}:fps={FPS}",
-             "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-r", str(FPS), str(seg)])
-        segs.append(seg)
-    (out / "segs.txt").write_text("".join(f"file '{s.name}'\n" for s in segs))
-    run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(out / "segs.txt"), "-i", str(out / "voice.wav"),
+        cuts.append(round(t, 3))
+        for fr in draw_frames(out / f"img_{i}.png", d, FPS):
+            enc.stdin.write(fr.tobytes())
+        t += d
+    enc.stdin.close()
+    if enc.wait() != 0:
+        raise RuntimeError("encoding the animation failed")
+    (out / "cuts.json").write_text(json.dumps({"cuts": cuts, "durations": durs}))
+    run(["ffmpeg", "-y", "-i", str(out / "anim.mp4"), "-i", str(out / "voice.wav"),
          "-vf", f"ass={out / 'captions.ass'}:fontsdir={font_dir}",
          "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p",
          "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", str(out / "final.mp4")])
