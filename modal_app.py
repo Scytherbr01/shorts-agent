@@ -60,7 +60,9 @@ class Wan:
         from diffusers import AutoencoderKLWan, WanPipeline
         try:
             vae = AutoencoderKLWan.from_pretrained(MODEL, subfolder="vae", torch_dtype=torch.float32)
-            self.pipe = WanPipeline.from_pretrained(MODEL, vae=vae, torch_dtype=torch.bfloat16).to("cuda")
+            self.pipe = WanPipeline.from_pretrained(MODEL, vae=vae, torch_dtype=torch.bfloat16)
+            self.pipe.enable_model_cpu_offload()  # big text encoder stays off the GPU between uses
+            self.pipe.vae.enable_tiling()
             cache.commit()
         except Exception as e:  # don't crash-loop (that burns GPU credit): fail the job instead
             self.pipe, self.load_error = None, f"{type(e).__name__}: {e}"[:400]
@@ -81,9 +83,14 @@ class Wan:
             t = time.time()
             # Wan needs 4k+1 frames; 2-5 seconds at 16 fps
             frames = int(max(2.0, min(5.0, float(c.get("seconds", 3.0)))) * FPS) // 4 * 4 + 1
-            video = self.pipe(prompt=f"{c['prompt']}. {look}", negative_prompt=NEGATIVE, height=832, width=480,
-                              num_frames=frames, num_inference_steps=30, guidance_scale=5.0,
-                              generator=torch.Generator("cuda").manual_seed(1000 + i)).frames[0]
+            try:
+                video = self.pipe(prompt=f"{c['prompt']}. {look}", negative_prompt=NEGATIVE, height=832, width=480,
+                                  num_frames=frames, num_inference_steps=30, guidance_scale=5.0,
+                                  generator=torch.Generator("cpu").manual_seed(1000 + i)).frames[0]
+            except Exception as e:  # report plainly (torch exception types can't be read by the web API)
+                import traceback
+                note("GENERATION FAILED: " + traceback.format_exc()[-600:])
+                raise RuntimeError(f"generation failed: {type(e).__name__}: {e}"[:400]) from None
             path = tempfile.mktemp(suffix=".mp4")
             export_to_video(video, path, fps=FPS)
             out.append(base64.b64encode(open(path, "rb").read()).decode())
