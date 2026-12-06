@@ -186,10 +186,19 @@ def main():
     print(f"voice done: {sum(durs):.1f}s", flush=True)
     font_dir = captions(lines, durs, out)
     style = script.get("style")  # blocky3d | cats | linocut -> AI video clips on the cloud GPU
-    if style and os.environ.get("MODAL_API"):
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from gen_clips import get_clips
-        get_clips(lines, durs, style, out)
+    if style:
+        missing = [i for i in range(len(lines)) if not (out / f"clip_{i}.mp4").exists()]
+        if missing and os.environ.get("MODAL_API"):
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            from gen_clips import get_clips
+            get_clips(lines, durs, style, out)
+        elif missing:
+            # no key here: write a clip order for tools/cloud_clips.sh (GitHub Actions calls the GPU)
+            order = {"style": style, "clips": [{"scene": i, "prompt": lines[i]["scene"],
+                                                "seconds": min(5.0, max(2.0, durs[i]))} for i in missing]}
+            (out / "clip_order.json").write_text(json.dumps(order, indent=1))
+            print(json.dumps({"clips_needed": missing, "order": str(out / "clip_order.json")}))
+            sys.exit(3)
         assemble_clips(lines, durs, out, font_dir)
     else:  # free fallback: whiteboard stick figures made on this machine
         images(lines, out)

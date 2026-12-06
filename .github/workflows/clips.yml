@@ -1,0 +1,29 @@
+name: cloud-clips
+on:
+  push:
+    branches: [main]
+    paths: ["jobs/*.json"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: cloud-clips
+  cancel-in-progress: false
+jobs:
+  clips:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the clips on the Modal GPU
+        env:
+          MODAL_API: https://adinjsalomon--shorts-video-api.modal.run
+          MODAL_KEY: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: python3 tools/run_orders.py
+      - name: Commit the clips back
+        run: |
+          git config user.name "shorts-agent-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add jobs
+          git commit -m "Clips for $(ls jobs/*.json | xargs -n1 basename | tr '\n' ' ')" || exit 0
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
