@@ -134,7 +134,44 @@ def assemble(lines, durs, out, font_dir):
     enc.stdin.close()
     if enc.wait() != 0:
         raise RuntimeError("encoding the animation failed")
-    (out / "cuts.json").write_text(json.dumps({"cuts": cuts, "durations": durs}))
+    (out / "cuts.json").write_text(json.dumps({"cuts": cuts, "durations": durs, "mode": "whiteboard"}))
+    finish(out, font_dir)
+
+
+def fit_clip(src, dur, dst):
+    """Fill 1080x1920 and fit an AI clip to its line: trim, slow down (max 1.5x), or play forward+backward."""
+    L = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                              str(src)], capture_output=True, text=True).stdout or 3)
+    base = f"scale=-2:{H},crop={W}:{H},fps={FPS}"
+    if dur <= L:
+        vf = f"[0:v]{base},trim=duration={dur:.3f}[v]"
+    elif dur <= 1.5 * L:
+        vf = f"[0:v]setpts={dur / L:.4f}*PTS,{base},trim=duration={dur:.3f}[v]"
+    else:
+        f = max(1.0, dur / (2 * L))
+        vf = (f"[0:v]split[a][b];[b]reverse[r];[a][r]concat=n=2:v=1:a=0,setpts={f:.4f}*PTS,{base},"
+              f"trim=duration={dur:.3f}[v]")
+    run(["ffmpeg", "-y", "-i", str(src), "-filter_complex", vf, "-map", "[v]", "-an",
+         "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", str(dst)])
+
+
+def assemble_clips(lines, durs, out, font_dir):
+    segs, cuts, t = [], [], 0.0
+    for i, d in enumerate(durs):
+        cuts.append(round(t, 3)); t += d
+        seg = out / f"seg_{i}.mp4"
+        fit_clip(out / f"clip_{i}.mp4", d, seg)
+        segs.append(seg)
+        # middle frame = the scene's picture, used by the frame checker's contact sheets
+        run(["ffmpeg", "-y", "-ss", f"{d / 2:.2f}", "-i", str(seg), "-frames:v", "1", str(out / f"img_{i}.png")])
+    (out / "segs.txt").write_text("".join(f"file '{s.name}'\n" for s in segs))
+    run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(out / "segs.txt"), "-c", "copy",
+         str(out / "anim.mp4")])
+    (out / "cuts.json").write_text(json.dumps({"cuts": cuts, "durations": durs, "mode": "clips"}))
+    finish(out, font_dir)
+
+
+def finish(out, font_dir):
     run(["ffmpeg", "-y", "-i", str(out / "anim.mp4"), "-i", str(out / "voice.wav"),
          "-vf", f"ass={out / 'captions.ass'}:fontsdir={font_dir}",
          "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p",
@@ -147,9 +184,16 @@ def main():
     lines = script["lines"]
     durs = voices(lines, out)
     print(f"voice done: {sum(durs):.1f}s", flush=True)
-    images(lines, out)
     font_dir = captions(lines, durs, out)
-    assemble(lines, durs, out, font_dir)
+    style = script.get("style")  # blocky3d | cats | linocut -> AI video clips on the cloud GPU
+    if style and os.environ.get("MODAL_API"):
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from gen_clips import get_clips
+        get_clips(lines, durs, style, out)
+        assemble_clips(lines, durs, out, font_dir)
+    else:  # free fallback: whiteboard stick figures made on this machine
+        images(lines, out)
+        assemble(lines, durs, out, font_dir)
     mb = (out / "final.mp4").stat().st_size / 1e6
     print(json.dumps({"video": str(out / "final.mp4"), "seconds": round(sum(durs), 1), "mb": round(mb, 1)}))
 

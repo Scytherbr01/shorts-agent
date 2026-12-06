@@ -71,14 +71,17 @@ def main():
     cuts, durs = meta["cuts"], meta["durations"]
     imgs = [out / f"img_{i}.png" for i in range(len(durs))]
     report, ok, prev = {"scenes": [], "video": {}}, True, None
+    mode = meta.get("mode", "whiteboard")
+    fr = decode_all(out / "anim.mp4")  # the picture track, before captions are burned in
+    fps = len(fr) / sum(durs)
+    if mode == "clips":
+        ok = check_clips(fr, fps, cuts, durs, imgs, report)
+        return finish_report(out, chk, durs, cuts, fps, fr, imgs, report, ok)
     for i, p in enumerate(imgs):
         r, prev = check_picture(p, prev)
         r["scene"] = i
         report["scenes"].append(r)
         ok &= not r["issues"]
-
-    fr = decode_all(out / "anim.mp4")  # the drawing track, before captions are burned in
-    fps = len(fr) / sum(durs)
     vid_issues = []
     means = fr.reshape(len(fr), -1).mean(axis=1)
     black = np.flatnonzero(means < 30)
@@ -108,7 +111,48 @@ def main():
         if diff > 12: vid_issues.append(f"scene {i}: finished frame does not match the picture (diff {diff:.0f})")
     report["video"] = {"frames_checked": int(len(fr)), "fps": round(fps, 2), "issues": vid_issues}
     ok &= not vid_issues
+    return finish_report(out, chk, durs, cuts, fps, fr, imgs, report, ok)
 
+
+def check_clips(fr, fps, cuts, durs, imgs, report):
+    """Checks for AI video clips, on EVERY frame: black/blank frames, frozen video, glitch flashes,
+    blur, and scenes that look the same as the one before."""
+    from scipy import ndimage
+    ok, prev_mid = True, None
+    bounds = [int(round(c * fps)) for c in cuts] + [len(fr)]
+    vid_issues = []
+    for i in range(len(durs)):
+        a, b = bounds[i], bounds[i + 1]
+        seg = fr[a:b].astype(np.float32)
+        issues = []
+        if len(seg) < 3:
+            issues.append("scene has almost no frames")
+        else:
+            means = seg.reshape(len(seg), -1).mean(axis=1)
+            stds = seg.reshape(len(seg), -1).std(axis=1)
+            bad = int(((means < 25) | (stds < 6)).sum())
+            if bad: issues.append(f"{bad} black or blank frames")
+            diffs = np.abs(np.diff(seg, axis=0)).reshape(len(seg) - 1, -1).mean(axis=1)
+            inner = diffs[1:-1] if len(diffs) > 4 else diffs
+            if np.median(inner) < 0.15: issues.append("video is frozen (no motion)")
+            med = max(float(np.median(inner)), 0.5)
+            spikes = int((inner > 8 * med + 6).sum())
+            if spikes: issues.append(f"{spikes} glitch/flash jumps inside the clip")
+            mid = seg[len(seg) // 2]
+            sharp = float(ndimage.laplace(mid).var())
+            if sharp < 15: issues.append(f"very blurry (sharpness {sharp:.0f})")
+            small = np.array(Image.fromarray(mid.astype(np.uint8)).resize((32, 32))).astype(float)
+            if prev_mid is not None and np.abs(small - prev_mid).mean() < 5:
+                issues.append("looks the same as the previous scene")
+            prev_mid = small
+        report["scenes"].append({"scene": i, "issues": issues})
+        ok &= not issues
+    report["video"] = {"frames_checked": int(len(fr)), "fps": round(fps, 2), "issues": vid_issues}
+    return ok
+
+
+def finish_report(out, chk, durs, cuts, fps, fr, imgs, report, ok):
+    bounds = [int(round(c * fps)) for c in cuts] + [len(fr)]
     # length check against the voiceover
     dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
                                 str(out / "final.mp4")], capture_output=True, text=True).stdout or 0)

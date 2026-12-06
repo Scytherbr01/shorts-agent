@@ -1,0 +1,22 @@
+name: deploy-modal
+on:
+  push:
+    branches: [main]
+    paths: ["modal_app.py", ".github/workflows/deploy-modal.yml"]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install modal
+      - name: Deploy to Modal
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: |
+          modal secret create --force shorts-auth AUTH_KEY="$MODAL_TOKEN_SECRET"
+          modal deploy modal_app.py
