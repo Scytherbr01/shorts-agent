@@ -134,7 +134,12 @@ def check_clips(fr, fps, cuts, durs, imgs, report):
             if bad: issues.append(f"{bad} black or blank frames")
             diffs = np.abs(np.diff(seg, axis=0)).reshape(len(seg) - 1, -1).mean(axis=1)
             inner = diffs[1:-1] if len(diffs) > 4 else diffs
-            if np.median(inner) < 0.15: issues.append("video is frozen (no motion)")
+            # motion over half-second steps (clips stretched to the voice repeat frames, so
+            # frame-to-frame change is near zero even when the clip moves)
+            k = max(int(fps / 2), 1)
+            if len(seg) > k:
+                half = np.abs(seg[k:] - seg[:-k]).reshape(len(seg) - k, -1).mean(axis=1)
+                if np.percentile(half, 90) < 0.45: issues.append("video is frozen (no motion)")
             med = max(float(np.median(inner)), 0.5)
             spikes = int((inner > 8 * med + 6).sum())
             if spikes: issues.append(f"{spikes} glitch/flash jumps inside the clip")
