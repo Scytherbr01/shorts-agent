@@ -29,7 +29,7 @@ def note(msg):
 gpu_image = (
     modal.Image.debian_slim(python_version="3.11")
     .apt_install("ffmpeg")
-    .pip_install("torch==2.5.1", "diffusers>=0.33.1", "transformers>=4.49", "accelerate",
+    .pip_install("torch==2.7.1", "diffusers>=0.33.1", "transformers>=4.49", "accelerate",
                  "ftfy", "sentencepiece", "imageio[ffmpeg]", "numpy<2.3")
     .env({"HF_HOME": "/cache"})
 )
@@ -62,15 +62,17 @@ class Wan:
             vae = AutoencoderKLWan.from_pretrained(MODEL, subfolder="vae", torch_dtype=torch.float32)
             self.pipe = WanPipeline.from_pretrained(MODEL, vae=vae, torch_dtype=torch.bfloat16).to("cuda")
             cache.commit()
-        except Exception as e:
-            note(f"MODEL LOAD FAILED: {type(e).__name__}: {e}"[:400])
-            raise
+        except Exception as e:  # don't crash-loop (that burns GPU credit): fail the job instead
+            self.pipe, self.load_error = None, f"{type(e).__name__}: {e}"[:400]
+            note(f"MODEL LOAD FAILED: {self.load_error}")
         note(f"model loaded in {int(time.time() - t)}s on {torch.cuda.get_device_name(0)}")
 
     @modal.method()
     def batch(self, clips, style):
         import base64, tempfile, torch
         from diffusers.utils import export_to_video
+        if self.pipe is None:
+            raise RuntimeError(f"model could not load: {self.load_error}")
         look = STYLES.get(style, STYLES["blocky3d"])
         import time
         out = []
