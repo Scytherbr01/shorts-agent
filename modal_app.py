@@ -49,7 +49,8 @@ NEGATIVE = ("text, words, letters, watermark, logo, subtitles, blurry, low quali
 MAX_CLIPS, FPS = 10, 16  # cost guard: at most 10 clips per request
 
 
-@app.cls(gpu="L4", image=gpu_image, volumes={"/cache": cache}, timeout=3600, scaledown_window=60)
+@app.cls(gpu="L4", image=gpu_image, volumes={"/cache": cache}, timeout=3600, scaledown_window=60,
+         memory=32768, cpu=4.0, max_containers=1)
 class Wan:
     @modal.enter()
     def load(self):
@@ -57,9 +58,13 @@ class Wan:
         t = time.time()
         note("container started, loading Wan 2.1 model (first run downloads it)")
         from diffusers import AutoencoderKLWan, WanPipeline
-        vae = AutoencoderKLWan.from_pretrained(MODEL, subfolder="vae", torch_dtype=torch.float32)
-        self.pipe = WanPipeline.from_pretrained(MODEL, vae=vae, torch_dtype=torch.bfloat16).to("cuda")
-        cache.commit()
+        try:
+            vae = AutoencoderKLWan.from_pretrained(MODEL, subfolder="vae", torch_dtype=torch.float32)
+            self.pipe = WanPipeline.from_pretrained(MODEL, vae=vae, torch_dtype=torch.bfloat16).to("cuda")
+            cache.commit()
+        except Exception as e:
+            note(f"MODEL LOAD FAILED: {type(e).__name__}: {e}"[:400])
+            raise
         note(f"model loaded in {int(time.time() - t)}s on {torch.cuda.get_device_name(0)}")
 
     @modal.method()
