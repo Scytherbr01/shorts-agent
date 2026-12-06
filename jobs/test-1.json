@@ -1,0 +1,10 @@
+{
+ "style": "cats",
+ "clips": [
+  {
+   "scene": 0,
+   "prompt": "a cute cat sitting at a desk staring at an unfinished drawing, tapping its paw",
+   "seconds": 3.444
+  }
+ ]
+}
