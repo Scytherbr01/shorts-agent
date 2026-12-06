@@ -31,6 +31,8 @@ def get_clips(lines, durs, style, out: Path, max_wait_min=75):
         res = call(f"/result?call_id={call_id}")
         if res["status"] == "done":
             break
+        if res["status"] == "failed":
+            raise RuntimeError(f"cloud GPU job failed: {res.get('error')}")
         if time.time() - t0 > max_wait_min * 60:
             raise TimeoutError(f"cloud clips not ready after {max_wait_min} min (job {call_id})")
     for i, b in zip(todo, res["clips"]):

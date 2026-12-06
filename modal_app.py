@@ -13,6 +13,18 @@ app = modal.App("shorts-video")
 
 MODEL = "Wan-AI/Wan2.1-T2V-1.3B-Diffusers"
 cache = modal.Volume.from_name("shorts-hf-cache", create_if_missing=True)
+progress = modal.Dict.from_name("shorts-progress", create_if_missing=True)
+
+
+def note(msg):
+    """Append a timestamped line to the shared progress log (read via GET /log)."""
+    import time
+    try:
+        log = progress.get("log", [])
+        log = (log + [f"{time.strftime('%H:%M:%S', time.gmtime())}Z {msg}"])[-200:]
+        progress["log"] = log
+    except Exception:
+        pass
 
 gpu_image = (
     modal.Image.debian_slim(python_version="3.11")
@@ -41,19 +53,25 @@ MAX_CLIPS, FPS = 10, 16  # cost guard: at most 10 clips per request
 class Wan:
     @modal.enter()
     def load(self):
-        import torch
+        import time, torch
+        t = time.time()
+        note("container started, loading Wan 2.1 model (first run downloads it)")
         from diffusers import AutoencoderKLWan, WanPipeline
         vae = AutoencoderKLWan.from_pretrained(MODEL, subfolder="vae", torch_dtype=torch.float32)
         self.pipe = WanPipeline.from_pretrained(MODEL, vae=vae, torch_dtype=torch.bfloat16).to("cuda")
         cache.commit()
+        note(f"model loaded in {int(time.time() - t)}s on {torch.cuda.get_device_name(0)}")
 
     @modal.method()
     def batch(self, clips, style):
         import base64, tempfile, torch
         from diffusers.utils import export_to_video
         look = STYLES.get(style, STYLES["blocky3d"])
+        import time
         out = []
+        note(f"job {modal.current_function_call_id()}: {len(clips)} clips, style {style}")
         for i, c in enumerate(clips[:MAX_CLIPS]):
+            t = time.time()
             # Wan needs 4k+1 frames; 2-5 seconds at 16 fps
             frames = int(max(2.0, min(5.0, float(c.get("seconds", 3.0)))) * FPS) // 4 * 4 + 1
             video = self.pipe(prompt=f"{c['prompt']}. {look}", negative_prompt=NEGATIVE, height=832, width=480,
@@ -62,6 +80,7 @@ class Wan:
             path = tempfile.mktemp(suffix=".mp4")
             export_to_video(video, path, fps=FPS)
             out.append(base64.b64encode(open(path, "rb").read()).decode())
+            note(f"clip {i + 1}/{len(clips)} done in {int(time.time() - t)}s ({frames} frames)")
         return out
 
 
@@ -94,11 +113,24 @@ def api():
             clips = call.get(timeout=0)
         except TimeoutError:
             return {"status": "running"}
+        except Exception as e:  # the GPU job crashed: report it instead of hanging
+            return {"status": "failed", "error": f"{type(e).__name__}: {e}"[:500]}
         return {"status": "done", "clips": clips}
+
+    @web.get("/log")
+    def log(authorization: str = Header(None)):
+        check(authorization)
+        return {"log": progress.get("log", [])}
+
+    @web.post("/cancel")
+    def cancel(body: dict, authorization: str = Header(None)):
+        check(authorization)
+        for cid in body.get("call_ids", []):
+            modal.FunctionCall.from_id(cid).cancel()
+        return {"cancelled": body.get("call_ids", [])}
 
     @web.get("/health")
     def health():
         return {"ok": True}
 
     return web
-# deploy trigger
