@@ -1,0 +1,50 @@
+{
+ "style": "cats",
+ "clips": [
+  {
+   "scene": 0,
+   "prompt": "a cute cartoon cat lying in a cozy bed at night, eyes slowly closing, then its whole body suddenly jolts with paws in the air",
+   "seconds": 5.0
+  },
+  {
+   "scene": 1,
+   "prompt": "a row of cute cartoon cats asleep in small beds in a dim bedroom, one cat in the middle twitches",
+   "seconds": 4.382666666666666
+  },
+  {
+   "scene": 2,
+   "prompt": "a cute cartoon cat slowly sinking into a soft pillow, its body going limp and relaxed",
+   "seconds": 3.5933333333333333
+  },
+  {
+   "scene": 3,
+   "prompt": "a sleepy cute cartoon cat gently floating down through soft night clouds, eyes closed",
+   "seconds": 4.254666666666667
+  },
+  {
+   "scene": 4,
+   "prompt": "a cute cartoon cat in bed suddenly sitting straight up, eyes wide open in surprise",
+   "seconds": 2.6973333333333334
+  },
+  {
+   "scene": 5,
+   "prompt": "a cute cartoon cat sleeping on a tree branch at night, then waking and gripping the branch with its paws",
+   "seconds": 5.0
+  },
+  {
+   "scene": 6,
+   "prompt": "a tired cute cartoon cat sitting at a kitchen table at night beside a coffee cup, yawning",
+   "seconds": 4.404
+  },
+  {
+   "scene": 7,
+   "prompt": "a cute cartoon cat curling back up to sleep peacefully under a warm blanket",
+   "seconds": 3.1453333333333333
+  },
+  {
+   "scene": 8,
+   "prompt": "a cute cartoon cat lying in bed looking at the camera and tilting its head curiously",
+   "seconds": 2.676
+  }
+ ]
+}
