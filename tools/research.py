@@ -10,12 +10,23 @@ def channel(handle):
     req = urllib.request.Request(f"https://www.youtube.com/@{handle}/shorts",
                                  headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "en-US"})
     t = urllib.request.urlopen(req, timeout=30).read().decode()
-    titles = re.findall(r'"overlayMetadata":\{"primaryText":\{"content":"(.*?)"\}', t)
-    vs = [views(v) for v in re.findall(r'"secondaryText":\{"content":"([^"]*?) views?"', t)]
-    ids = re.findall(r'"reelWatchEndpoint":\{"videoId":"([\w-]{11})"', t)
-    ids = list(dict.fromkeys(ids))
-    rows = [{"title": json.loads(f'"{a}"'), "views": b, "url": f"https://youtube.com/shorts/{c}" if c else None}
-            for a, b, c in zip(titles, vs, ids + [None] * len(titles)) if b]
+    rows = []
+    # Current layout: one shortsLockupViewModel per Short, with
+    # accessibilityText "TITLE, 35 thousand views - play Short".
+    for chunk in t.split('"shortsLockupViewModel":{"entityId":"shorts-shelf-item-')[1:]:
+        vid = chunk[:11]
+        m = re.search(r'"accessibilityText":"((?:[^"\\]|\\.)*?), ([\d.,]+)\s*(thousand|million|billion)? views? - play Short"', chunk[:6000])
+        if not m:
+            continue
+        mult = {None: 1, "thousand": 1e3, "million": 1e6, "billion": 1e9}[m.group(3)]
+        rows.append({"title": json.loads(f'"{m.group(1)}"'), "views": float(m.group(2).replace(',', '')) * mult,
+                     "url": f"https://youtube.com/shorts/{vid}"})
+    if not rows:  # older layout
+        titles = re.findall(r'"overlayMetadata":\{"primaryText":\{"content":"(.*?)"\}', t)
+        vs = [views(v) for v in re.findall(r'"secondaryText":\{"content":"([^"]*?) views?"', t)]
+        ids = list(dict.fromkeys(re.findall(r'"reelWatchEndpoint":\{"videoId":"([\w-]{11})"', t)))
+        rows = [{"title": json.loads(f'"{a}"'), "views": b, "url": f"https://youtube.com/shorts/{c}" if c else None}
+                for a, b, c in zip(titles, vs, ids + [None] * len(titles)) if b]
     return rows
 
 out = []
