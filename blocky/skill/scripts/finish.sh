@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # usage: finish.sh <projectDir> <voiceover audio> [out.mp4]
 # Upscales silent.mp4 to 1080x1920, adds the voiceover, coin dings (if sfx_times.json exists) and a soft music bed.
-# Video bitrate is computed so the file stays under ~9.3 MB (the email tool's 10 MB attachment limit). Output 720x1280.
+# Video bitrate is computed so the file stays under ~7 MB (the email connector carries at most ~7.5 MB of files per send). Output 720x1280.
 set -e
 P="$1"; VO="$2"; OUT="${3:-$P/final.mp4}"; HERE="$(cd "$(dirname "$0")" && pwd)"
 D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$P/silent.mp4")
-VB=$(python3 -c "print(max(400, int(9.3*8192/$D - 110)))")
+VB=$(python3 -c "print(max(400, int(7.0*8192/$D - 110)))")
 if [ -s "$P/sfx_times.json" ] && [ "$(cat "$P/sfx_times.json")" != "[]" ]; then python3 "$HERE/sfx.py" "$P" "$D"; else python3 -c "
 import wave;w=wave.open('$P/sfx.wav','wb');w.setnchannels(1);w.setsampwidth(2);w.setframerate(48000);w.writeframes(b'\0\0'*48000);w.close()"; fi
 ffmpeg -v error -y -i "$P/silent.mp4" -i "$VO" -i "$P/sfx.wav" \
