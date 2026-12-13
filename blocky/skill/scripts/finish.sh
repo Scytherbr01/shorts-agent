@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # usage: finish.sh <projectDir> <voiceover audio> [out.mp4]
-# Upscales silent.mp4 to 1080x1920, adds the voiceover and a soft generated music bed.
+# Upscales silent.mp4 to 1080x1920, adds the voiceover, coin dings (if sfx_times.json exists) and a soft music bed.
+# Bitrate is capped so a 1-2 minute video stays under Gmail's 25 MB attachment limit.
 set -e
-P="$1"; VO="$2"; OUT="${3:-$P/final.mp4}"
+P="$1"; VO="$2"; OUT="${3:-$P/final.mp4}"; HERE="$(cd "$(dirname "$0")" && pwd)"
 D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$P/silent.mp4")
-ffmpeg -v error -y -i "$P/silent.mp4" -i "$VO" \
+if [ -s "$P/sfx_times.json" ] && [ "$(cat "$P/sfx_times.json")" != "[]" ]; then python3 "$HERE/sfx.py" "$P" "$D"; else python3 -c "
+import wave;w=wave.open('$P/sfx.wav','wb');w.setnchannels(1);w.setsampwidth(2);w.setframerate(48000);w.writeframes(b'\0\0'*48000);w.close()"; fi
+ffmpeg -v error -y -i "$P/silent.mp4" -i "$VO" -i "$P/sfx.wav" \
   -f lavfi -i "sine=f=220:d=$D" -f lavfi -i "sine=f=277.18:d=$D" -f lavfi -i "sine=f=329.63:d=$D" \
-  -filter_complex "[2][3][4]amix=3,volume=0.05,tremolo=f=0.25:d=0.6,lowpass=f=900,afade=t=in:d=1.5,afade=t=out:st=$(echo "$D-1.5"|bc):d=1.5[m];[1]aresample=48000,loudnorm=I=-15:TP=-1.5[v];[v][m]amix=2:duration=first:normalize=0[a];[0:v]scale=1080:1920:flags=lanczos[vv]" \
-  -map "[vv]" -map "[a]" -c:v libx264 -preset veryfast -crf 22 -maxrate 2200k -bufsize 4400k -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart -t "$D" "$OUT"
+  -filter_complex "[3][4][5]amix=3,volume=0.05,tremolo=f=0.25:d=0.6,lowpass=f=900,afade=t=in:d=1.5,afade=t=out:st=$(echo "$D-1.5"|bc):d=1.5[m];[1]aresample=48000,loudnorm=I=-15:TP=-1.5[v];[2]aresample=48000[s];[v][m][s]amix=3:duration=first:normalize=0[a];[0:v]scale=1080:1920:flags=lanczos[vv]" \
+  -map "[vv]" -map "[a]" -c:v libx264 -preset veryfast -crf 22 -maxrate 2200k -bufsize 4400k -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart -t "$D" "$OUT"
 echo "$OUT"

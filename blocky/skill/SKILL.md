@@ -73,7 +73,8 @@ lookAround nod shake jump facepalm hips think lean sit run; `walkTo:[x,z]` (+wal
 Dog anims: wag sniff tilt sit.
 **Lanterns** (per house id, `*` = all, `props` = lantern props): on off flicker blink(rate) pulse
 goOff(at, stagger) goOn(at). Use these as the "magic" for any rule (glowing keys/lamps/windows).
-**Props**: cookie plate crumbs bread(n) cloth crate barrel key lantern lanternPost tree bench sign.
+**Props**: cookie plate crumbs bread(n) cloth crate barrel key lantern lanternPost tree bench sign coin coinPile(size, color: grey for stone).
+**Coin rain** (per shot): `"coinRain":[{"on": actorId | [x,z], "rate": coins/sec, "start": s, "dur": s, "spread": 0.4}]`. Coins fall from the sky, bounce off the head and land; each hit adds a coin ding in finish.sh. Hair also has `pigtails`.
 **Camera**: preset `{"on": actorId | "lantern:id" | "house:id", "shot": extreme|close|medium|full|wide,
 "angle": deg around the subject (0 = in front), "push": 1 (push in) / -1 (pull out), "orbit": deg,
 "slide": units, "rise", "y", "dist", "fov", "shake"}` or raw `{"pos","to","look","lookTo","fov"}`.

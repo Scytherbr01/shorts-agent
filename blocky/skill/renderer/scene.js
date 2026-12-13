@@ -27,6 +27,9 @@ function canvasTex(w, h, draw, repeat) {
 }
 function noise1(x) { return Math.sin(x * 1.7) * 0.5 + Math.sin(x * 3.1 + 1.3) * 0.3 + Math.sin(x * 7.3 + 2.1) * 0.2; }
 const MATS = {};
+let _cg, _cm;
+const COIN_GEO = () => _cg || (_cg = new THREE.CylinderGeometry(0.17, 0.17, 0.05, 14));
+const COIN_MAT = () => _cm || (_cm = new THREE.MeshLambertMaterial({ color: 0xf2c230, emissive: 0x5a3a00 }));
 function mat(color, opts = {}) {
   const key = color + JSON.stringify(opts);
   if (!MATS[key]) MATS[key] = new THREE.MeshLambertMaterial({ color: col(color), ...opts });
@@ -172,13 +175,14 @@ function makeCharacter(id, spec) {
   const hmesh = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.76, 0.76), hm); hmesh.position.y = 0.4; hmesh.castShadow = true; head.add(hmesh);
   const hairM = mat(spec.hairColor);
   const hs = spec.hair;
-  if (hs === 'short' || hs === 'long' || hs === 'bun' || hs === 'spiky' || hs === 'curly') {
+  if (hs === 'short' || hs === 'pigtails' || hs === 'long' || hs === 'bun' || hs === 'spiky' || hs === 'curly') {
     box(0.86, 0.2, 0.82, hairM, 0, 0.84, -0.01, head);
     box(0.86, 0.5, 0.14, hairM, 0, 0.6, -0.36, head);
     box(0.08, 0.32, 0.8, hairM, -0.42, 0.66, 0, head); box(0.08, 0.32, 0.8, hairM, 0.42, 0.66, 0, head);
     box(0.86, 0.1, 0.12, hairM, 0, 0.73, 0.36, head);
   }
   if (hs === 'long') { box(0.86, 0.8, 0.14, hairM, 0, 0.3, -0.4, head); box(0.1, 0.7, 0.4, hairM, -0.44, 0.38, -0.2, head); box(0.1, 0.7, 0.4, hairM, 0.44, 0.38, -0.2, head); }
+  if (hs === 'pigtails') { box(0.24, 0.4, 0.24, hairM, -0.55, 0.55, -0.1, head); box(0.24, 0.4, 0.24, hairM, 0.55, 0.55, -0.1, head); box(0.12, 0.12, 0.12, mat(spec.bow || '#e0457b'), -0.5, 0.8, -0.1, head); box(0.12, 0.12, 0.12, mat(spec.bow || '#e0457b'), 0.5, 0.8, -0.1, head); }
   if (hs === 'bun') box(0.36, 0.3, 0.34, hairM, 0, 1.0, -0.22, head);
   if (hs === 'spiky') for (let i = -1; i <= 1; i++) { const s = box(0.22, 0.26, 0.22, hairM, i * 0.26, 1.0, 0.05, head); s.rotation.z = i * 0.3; }
   if (hs === 'curly') for (let i = -1; i <= 1; i++) for (let j = -1; j <= 0; j++) box(0.3, 0.2, 0.3, hairM, i * 0.28, 0.98, j * 0.3 + 0.1, head);
@@ -212,6 +216,13 @@ function makeDog(id, spec) {
 function makeProp(p) {
   const g = new THREE.Group(); const t = p.type;
   if (t === 'cookie') { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.05, 12), mat('#c98a45')); g.add(c); for (let i = 0; i < 4; i++) box(0.04, 0.03, 0.04, mat('#3a2010'), Math.cos(i * 1.7) * 0.08, 0.03, Math.sin(i * 1.7) * 0.08, g); }
+  else if (t === 'coin') { const c = new THREE.Mesh(COIN_GEO(), COIN_MAT()); c.rotation.x = Math.PI / 2; g.add(c); }
+  else if (t === 'coinPile') {
+    const r = mulberry(p.seed || 9), n = Math.round((p.size || 1) * 70), R = 0.9 * (p.size || 1);
+    const m = p.color ? mat(p.color) : COIN_MAT();
+    for (let i = 0; i < n; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * R; const h = (1 - d / R) * R * 0.8 + r() * 0.1;
+      const c = new THREE.Mesh(COIN_GEO(), m); c.position.set(Math.cos(a) * d, Math.max(0.03, h), Math.sin(a) * d); c.rotation.set(r() * 0.8 - 0.4, r() * 6, r() * 0.8 - 0.4); c.castShadow = i % 4 === 0; g.add(c); }
+  }
   else if (t === 'plate') { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.3, 0.04, 16), mat('#f4f4f4')); g.add(c); }
   else if (t === 'crumbs') { const r = mulberry(3); for (let i = 0; i < 9; i++) box(0.05, 0.05, 0.03, mat('#b5793a'), (r() - 0.5) * 0.5, (r() - 0.5) * 0.4, 0, g); }
   else if (t === 'bread') { for (let i = 0; i < (p.n || 1); i++) { const b = box(0.5, 0.22, 0.26, mat('#d39a4f'), i * 0.32 - (p.n || 1) * 0.16, 0, (i % 2) * 0.1, g); b.rotation.y = 0.3 * (i % 2 ? 1 : -1); } }
@@ -403,6 +414,13 @@ function setupShot(s) {
       s._crowd.push({ a, x, z, face: faces[i % faces.length], anim: anims[i % anims.length], phase: r() * 6 });
     }
   } else s._crowd = [];
+  s._coins = [];
+  for (const rs of (s.coinRain || [])) {
+    const r = mulberry(rs.seed || 17), rate = rs.rate || 3, st = rs.start || 0, dur = rs.dur ?? 99;
+    for (let i = 0; ; i++) { const ts = st + i / rate; if (ts > Math.min(s.dur, st + dur) || i > 90) break;
+      const c = new THREE.Mesh(COIN_GEO(), rs.color ? mat(rs.color) : COIN_MAT()); c.castShadow = true; propRoot.add(c);
+      s._coins.push({ c, ts, rs, ox: (r() - 0.5) * (rs.spread || 0.5), oz: (r() - 0.5) * (rs.spread || 0.5), ang: r() * 6.28, spin: 6 + r() * 8 }); }
+  }
   for (const p of (s.props || [])) { const g = makeProp(p); g.position.add(p.interior ? kitchenRoot.position : new THREE.Vector3()); propRoot.add(g); }
 }
 function lookYaw(from, to) { return Math.atan2(to[0] - from[0], to[1] - from[1]); }
@@ -587,6 +605,17 @@ function renderAt(t, opts = {}) {
     poseHuman(c.a, spec, tt, s.dur, t, s);
   }
   updateLanterns(s, tt, t);
+  for (const k of s._coins) {
+    const a = tt - k.ts; if (a < 0) { k.c.visible = false; continue; } k.c.visible = true;
+    const on = k.rs.on; let tx, tz, hy;
+    if (typeof on === 'string' && actors[on]) { const v = subjectPos(on, s); tx = v.x; tz = v.z; hy = v.y + 0.45 * actors[on].spec.scale; }
+    else { const off = s.set === 'kitchen' ? 300 : 0; tx = on[0] + off; tz = on[1]; hy = on[2] || 0.05; }
+    const G = 25, H0 = 9, tf = Math.sqrt(2 * (H0 - hy) / G);
+    if (a < tf) { k.c.position.set(tx + k.ox, H0 - 0.5 * G * a * a, tz + k.oz); k.c.rotation.set(a * k.spin, k.ang, a * k.spin * 0.7); }
+    else { const b = Math.min(1, (a - tf) / 0.45); const dx = Math.cos(k.ang) * (0.6 + Math.abs(k.ox) * 3), dz = Math.sin(k.ang) * (0.6 + Math.abs(k.oz) * 3);
+      k.c.position.set(tx + k.ox + dx * b, lerp(hy, 0.04, b * b) + Math.sin(b * Math.PI) * 0.5, tz + k.oz + dz * b);
+      k.c.rotation.set(b < 1 ? a * k.spin : Math.PI / 2, k.ang, 0); }
+  }
   renderer.render(scene, camera);
   octx.drawImage(renderer.domElement, 0, 0, W, H);
   octx.drawImage(vignette, 0, 0);
@@ -635,6 +664,10 @@ async function init(cfg) {
   gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.38)'); vg.fillStyle = gr; vg.fillRect(0, 0, W, H);
   resolveShots();
   window.duration = duration;
+  window.coinHits = [];
+  for (const sh of shots) for (const rs of (sh.coinRain || [])) { const rate = rs.rate || 3, st = rs.start || 0, dur = rs.dur ?? 99;
+    const tf = Math.sqrt(2 * (9 - (typeof rs.on === 'string' ? 2.3 : 0.05)) / 25);
+    for (let i = 0; i <= 90; i++) { const ts = st + i / rate; if (ts > Math.min(sh.dur, st + dur)) break; const th = sh.start + ts + tf; if (th < sh.end) window.coinHits.push(+th.toFixed(3)); } }
   return { duration, shots: shots.map(s => ({ idx: s.idx, start: s.start, end: s.end, note: s.note || '' })) };
 }
 window.init = init; window.renderAt = renderAt;

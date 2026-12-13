@@ -68,6 +68,8 @@ if (mode === 'stills') {
     if (i % 60 === 0) { const el = (Date.now() - t0) / 1000; console.log(`${part}: frame ${i}/${N}  ${(i / Math.max(el, 0.01)).toFixed(1)} fps`); }
   }
   ff.stdin.end(); await new Promise(r => ff.on('close', r));
+  const hits = await page.evaluate(() => window.coinHits || []);
+  fs.writeFileSync(path.join(PROJ, 'sfx_times.json'), JSON.stringify(hits));
   console.log('video ->', outFile);
 }
 await browser.close(); server.close();
