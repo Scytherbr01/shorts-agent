@@ -1,1 +1,23 @@
-[]
+[
+ {
+  "date": "2026-12-13",
+  "video_id": "21PWpaJIExo",
+  "url": "https://youtu.be/21PWpaJIExo",
+  "title": "Why Your Body Jolts Awake as You Fall Asleep #shorts",
+  "topic": "Hypnic jerks",
+  "hook": "If your body jolts awake just as you drift off, here's what your brain is doing.",
+  "hook_shape": "Shocking fact",
+  "style": "cats",
+  "seconds": 35.0,
+  "frames_checked": 1047,
+  "cloud_clips": 12,
+  "regenerated_scenes": [
+   "4 (sits up: glitch)",
+   "5 (tree: glitch)",
+   "7 (blanket: cat changed colour)"
+  ],
+  "notes": "Scene 'So it fires your muscles to catch you' still glitched after regen; line merged into previous line and scene dropped (8 scenes).",
+  "status": "awaiting approval",
+  "result": null
+ }
+]
