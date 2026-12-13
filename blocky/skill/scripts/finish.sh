@@ -10,6 +10,6 @@ if [ -s "$P/sfx_times.json" ] && [ "$(cat "$P/sfx_times.json")" != "[]" ]; then 
 import wave;w=wave.open('$P/sfx.wav','wb');w.setnchannels(1);w.setsampwidth(2);w.setframerate(48000);w.writeframes(b'\0\0'*48000);w.close()"; fi
 ffmpeg -v error -y -i "$P/silent.mp4" -i "$VO" -i "$P/sfx.wav" \
   -f lavfi -i "sine=f=220:d=$D" -f lavfi -i "sine=f=277.18:d=$D" -f lavfi -i "sine=f=329.63:d=$D" \
-  -filter_complex "[3][4][5]amix=3,volume=0.05,tremolo=f=0.25:d=0.6,lowpass=f=900,afade=t=in:d=1.5,afade=t=out:st=$(echo "$D-1.5"|bc):d=1.5[m];[1]aresample=48000,loudnorm=I=-15:TP=-1.5[v];[2]aresample=48000[s];[v][m][s]amix=3:duration=first:normalize=0[a];[0:v]null[vv]" \
+  -filter_complex "[3][4][5]amix=3,volume=0.05,tremolo=f=0.25:d=0.6,lowpass=f=900,afade=t=in:d=1.5,afade=t=out:st=$(echo "$D-1.5"|bc):d=1.5[m];[1]aresample=48000,loudnorm=I=-15:TP=-1.5,aresample=48000,apad=whole_dur=$D[v];[2]aresample=48000,apad=whole_dur=$D[s];[v][m][s]amix=3:duration=longest:normalize=0,atrim=0:$D,asetpts=N/SR/TB[a];[0:v]null[vv]" \
   -map "[vv]" -map "[a]" -c:v libx264 -preset medium -tune animation -b:v ${VB}k -maxrate $((VB*3/2))k -bufsize $((VB*2))k -pix_fmt yuv420p -c:a aac -b:a 96k -movflags +faststart -t "$D" "$OUT"
 echo "$OUT"
