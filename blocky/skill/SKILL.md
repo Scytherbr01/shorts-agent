@@ -1,0 +1,94 @@
+---
+name: blocky-3d-story-video
+description: Make ~1-2 minute vertical blocky-3D (Roblox-style) "In this world..." story videos with one strange rule, narrated voiceover, word-by-word captions and a new shot every sentence, all rendered in code (three.js). Use when Adin asks for a blocky story video, a world-story short, or to run this skill.
+---
+
+# Blocky 3D story video
+
+Format that works: **a world with one strange rule**, about 1–2 minutes, one emoji in the title, a
+kid narrator ("Me? ..."), a twist and a cliffhanger. A new camera shot on almost every sentence,
+one big white word-at-a-time caption. Everything is built from boxes in code: no Roblox Studio,
+no Blender, no Roblox branding (characters and town are original).
+
+Skill folder = `SKILL_DIR` (the folder holding this file). Work in a project folder `P`.
+
+## 0. Setup (once per machine)
+```
+cd SKILL_DIR && npm i three@0.170.0 puppeteer-core @fontsource/poppins
+pip install --break-system-packages faster-whisper numpy
+```
+Needs Google Chrome/Chromium (set `CHROME=/path` if not found) and ffmpeg. If a step errors,
+read the error, fix it, and carry on.
+
+## 1. Story (needs the user's approval)
+1. Offer 10 titles in the format: `Title + one emoji` and a one-line summary
+   ("In this world, every kid gets one key when they turn ten").
+2. When they pick, write the script: 150–300 words, one sentence per line, open with
+   "In this world, ...", then examples of the rule with named neighbours, "There's only one rule.",
+   "Here's the weird part.", then "Me?" + the narrator's own story, a twist, a cliffhanger.
+   Keep it filmable with the set below (street of houses, bakery, kitchen, crowd, dog, props).
+3. Ask for approval. Save as `P/script.txt`.
+
+## 2. Voiceover
+- **ElevenLabs (best)**: user pastes the script into Text to Speech, presses *Auto-tag* for
+  emotion cues ([whisper], [chuckles]), generates, downloads and uploads the mp3 → `P/vo.mp3`.
+- **Free, local**: `python3 SKILL_DIR/scripts/tts_local.py P/script.txt P/vo.wav am_michael`
+  (`pip install kokoro-onnx soundfile`; put `kokoro-v1.0.onnx` and `voices-v1.0.bin` from the
+  GitHub release `thewh1teagle/kokoro-onnx` model-files-v1.0 in `~/.cache/kokoro/`).
+
+## 3. Timing
+`python3 SKILL_DIR/scripts/timing.py P/vo.* P/script.txt P/words.json`
+Prints every word with its index and time, one sentence per line. Shots are keyed to word
+indexes. Script spelling wins over what Whisper heard; [tags] are ignored.
+
+## 4. Cast, world and storyboard → `P/story.json`
+Easiest: copy `examples/lanterns/build_story.py`, edit, run `python3 build_story.py P/story.json`.
+Aim for one shot per sentence (or per clause for long ones): ~30 shots/minute.
+
+```jsonc
+{ "title": "...", "time": "day", "tail": 1.4,
+  "cast": { "me": {"shirt":"#2fb0a8","hair":"short","hairColor":"#6b3f1f","freckles":true,"scale":0.85},
+            "dog": {"kind":"dog"} },
+  "world": { "houses": [{"id":"home","x":0,"side":"n","color":"#c98b52","doorColor":"#2f5d8a"},
+                        {"id":"bakery","x":-9,"side":"s","sign":"BAKERY","awning":"#c0392b","counter":true}],
+             "tower": [-47,0], "trees": [[-42,-11]] },
+  "shots": [ { "at": 0, "time": "day|dusk|night|dawn", "set": "street|kitchen", "hideWorld": false,
+               "actors": [ {"id":"me","pos":[x,z],"rot":0,"face":"happy","anim":"wave","talk":true} ],
+               "crowd": {"n":14,"center":[x,z],"spread":[sx,sz],"faces":[...],"anims":[...],"look":"cam"},
+               "lanterns": {"*":"on","home":{"mode":"goOff","at":1.0}},
+               "props": [{"type":"cloth","pos":[x,y,z]}],
+               "cam": {"on":"me","shot":"close","angle":15,"push":1} } ] }
+```
+**Layout**: street runs along x; north houses face +z at z=-7 (stand actors at z≈-4.8), south
+houses face -z at z=+7 (stand at z≈+5). Houses 9 apart. A house's door is at x-1.2 (north) and
+its lantern at x+0.05, y 2.55, z -6.58. Kitchen set: table at (0,0), plate on it; coordinates are
+local to the kitchen when `"set":"kitchen"`.
+**Cast options**: skin shirt pants hair(short|long|bun|spiky|curly|none) hairColor hat(baker|cap|top)
+apron stripes vest glasses freckles blush mustache scale (kids 0.85). `kind:"dog"`.
+**Faces**: neutral happy grin sad surprised shocked worried scared smug suspicious angry sleepy.
+`faceAt:[[0,"smug"],[1.0,"shocked"]]` changes face mid-shot. `talk:true` flaps the mouth on words.
+**Anims**: idle wave point pointUp armsUp/cheer shrug nervous scared cross hold holdBoth offer
+lookAround nod shake jump facepalm hips think lean sit run; `walkTo:[x,z]` (+walkDur).
+`hold`/`holdL`: prop in hand (bread, cookie, key, lantern...). `crumbs:true`. `headTo:[x,z]|"cam"`.
+Dog anims: wag sniff tilt sit.
+**Lanterns** (per house id, `*` = all, `props` = lantern props): on off flicker blink(rate) pulse
+goOff(at, stagger) goOn(at). Use these as the "magic" for any rule (glowing keys/lamps/windows).
+**Props**: cookie plate crumbs bread(n) cloth crate barrel key lantern lanternPost tree bench sign.
+**Camera**: preset `{"on": actorId | "lantern:id" | "house:id", "shot": extreme|close|medium|full|wide,
+"angle": deg around the subject (0 = in front), "push": 1 (push in) / -1 (pull out), "orbit": deg,
+"slide": units, "rise", "y", "dist", "fov", "shake"}` or raw `{"pos","to","look","lookTo","fov"}`.
+Frame is 9:16: keep two-shots tight (subjects within ~3 units across) or use fov 50–55.
+
+## 5. Preview before rendering (always)
+`node SKILL_DIR/scripts/render.mjs P stills` → `P/storyboard.jpg` (one frame per shot, labelled).
+Look at it yourself, fix wrong positions, back-of-head shots, walls in front of the camera, or
+characters off frame, then show the user and ask them to type **render** (or what to fix).
+Single frame: `node render.mjs P still 12.5 --out s.jpg`.
+
+## 6. Render and finish
+```
+node SKILL_DIR/scripts/render.mjs P video          # 720x1280 30fps -> P/silent.mp4 (~6 fps on 2 CPU cores)
+bash SKILL_DIR/scripts/finish.sh P P/vo.wav "P/<Title>.mp4"   # 1080x1920, voice + soft music bed
+```
+Check a contact sheet of the final (`ffmpeg -i out.mp4 -vf fps=1/5,scale=180:-1,tile=7x2 c.jpg`),
+then deliver the MP4 with the title + emoji and a short caption/hashtag suggestion.

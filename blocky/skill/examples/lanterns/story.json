@@ -1,0 +1,1455 @@
+{
+ "title": "The Lanterns Never Lie 🏮",
+ "time": "day",
+ "tail": 1.4,
+ "cast": {
+  "me": {
+   "shirt": "#2fb0a8",
+   "pants": "#2b3a55",
+   "hair": "short",
+   "hairColor": "#6b3f1f",
+   "freckles": true,
+   "scale": 0.85
+  },
+  "mom": {
+   "shirt": "#c0504d",
+   "pants": "#3a2e26",
+   "hair": "long",
+   "hairColor": "#6b3f1f",
+   "blush": true
+  },
+  "leo": {
+   "skin": "#8d5a3a",
+   "shirt": "#e07a3b",
+   "stripes": "#f4efe4",
+   "hair": "curly",
+   "hairColor": "#1d1a1a",
+   "scale": 0.85
+  },
+  "bell": {
+   "skin": "#f6d5b5",
+   "shirt": "#7a4a9c",
+   "pants": "#4a3a5a",
+   "hair": "bun",
+   "hairColor": "#d0d0d0",
+   "glasses": true,
+   "scale": 0.95
+  },
+  "baker": {
+   "shirt": "#f0ece2",
+   "pants": "#555555",
+   "apron": true,
+   "hat": "baker",
+   "hair": "short",
+   "hairColor": "#5a3a22",
+   "mustache": true,
+   "scale": 1.05
+  },
+  "neighbor": {
+   "skin": "#e0ac7e",
+   "shirt": "#46a35b",
+   "pants": "#3a2e26",
+   "hat": "cap",
+   "hatColor": "#3b5bd9",
+   "hair": "short"
+  },
+  "dog": {
+   "kind": "dog"
+  }
+ },
+ "world": {
+  "houses": [
+   {
+    "id": "h1",
+    "x": -36,
+    "side": "n"
+   },
+   {
+    "id": "h2",
+    "x": -27,
+    "side": "n"
+   },
+   {
+    "id": "bell",
+    "x": -18,
+    "side": "n",
+    "color": "#b9a47e",
+    "roof": "#5b3a28",
+    "doorColor": "#7a3b8c"
+   },
+   {
+    "id": "h3",
+    "x": -9,
+    "side": "n"
+   },
+   {
+    "id": "home",
+    "x": 0,
+    "side": "n",
+    "color": "#c98b52",
+    "roof": "#3d4a5a",
+    "doorColor": "#2f5d8a"
+   },
+   {
+    "id": "h4",
+    "x": 9,
+    "side": "n"
+   },
+   {
+    "id": "leo",
+    "x": 18,
+    "side": "n",
+    "color": "#c46a4a",
+    "doorColor": "#2f6b3a"
+   },
+   {
+    "id": "h5",
+    "x": 27,
+    "side": "n"
+   },
+   {
+    "id": "h6",
+    "x": 36,
+    "side": "n"
+   },
+   {
+    "id": "s1",
+    "x": -27,
+    "side": "s"
+   },
+   {
+    "id": "s2",
+    "x": -18,
+    "side": "s"
+   },
+   {
+    "id": "bakery",
+    "x": -9,
+    "side": "s",
+    "sign": "BAKERY",
+    "awning": "#c0392b",
+    "counter": true,
+    "color": "#d6c3a0",
+    "roof": "#6d2f22",
+    "windows": []
+   },
+   {
+    "id": "s3",
+    "x": 0,
+    "side": "s"
+   },
+   {
+    "id": "s4",
+    "x": 9,
+    "side": "s"
+   },
+   {
+    "id": "s5",
+    "x": 18,
+    "side": "s"
+   },
+   {
+    "id": "s6",
+    "x": 27,
+    "side": "s"
+   }
+  ],
+  "tower": [
+   -47,
+   0
+  ],
+  "trees": [
+   [
+    -42,
+    -11
+   ],
+   [
+    42,
+    -11
+   ],
+   [
+    -40,
+    11
+   ],
+   [
+    40,
+    11
+   ],
+   [
+    31.5,
+    -11,
+    0.8
+   ]
+  ]
+ },
+ "shots": [
+  {
+   "note": "establish street",
+   "time": "day",
+   "crowd": {
+    "n": 14,
+    "center": [
+     -4,
+     0.5
+    ],
+    "spread": [
+     13,
+     2.6
+    ],
+    "faces": [
+     "happy",
+     "grin",
+     "neutral",
+     "happy"
+    ],
+    "anims": [
+     "idle",
+     "wave",
+     "lookAround",
+     "nod",
+     "idle"
+    ],
+    "seed": 5,
+    "look": [
+     0,
+     0
+    ]
+   },
+   "cam": {
+    "pos": [
+     -30,
+     9,
+     5
+    ],
+    "to": [
+     -15,
+     5.5,
+     3
+    ],
+    "look": [
+     -4,
+     2,
+     -5
+    ],
+    "lookTo": [
+     2,
+     2.2,
+     -6
+    ],
+    "fov": 50
+   },
+   "at": 0
+  },
+  {
+   "note": "lantern by the door",
+   "time": "day",
+   "cam": {
+    "on": "lantern:home",
+    "shot": "close",
+    "angle": 28,
+    "push": 1
+   },
+   "at": 3
+  },
+  {
+   "note": "family, lantern glows",
+   "time": "dusk",
+   "actors": [
+    {
+     "id": "mom",
+     "pos": [
+      -1.6,
+      -4.8
+     ],
+     "rot": 15,
+     "face": "happy",
+     "anim": "nod"
+    },
+    {
+     "id": "me",
+     "pos": [
+      0.6,
+      -4.5
+     ],
+     "rot": -15,
+     "face": "grin",
+     "anim": "wave"
+    }
+   ],
+   "cam": {
+    "on": "house:home",
+    "shot": "full",
+    "angle": -18,
+    "push": 1,
+    "y": -0.6
+   },
+   "at": 11
+  },
+  {
+   "note": "lie -> dark",
+   "time": "night",
+   "lanterns": {
+    "*": "on",
+    "h4": {
+     "mode": "goOff",
+     "at": 1.0
+    }
+   },
+   "actors": [
+    {
+     "id": "neighbor",
+     "pos": [
+      8.2,
+      -4.8
+     ],
+     "rot": 45,
+     "faceAt": [
+      [
+       0,
+       "smug"
+      ],
+      [
+       1.05,
+       "shocked"
+      ]
+     ],
+     "talk": true
+    }
+   ],
+   "cam": {
+    "pos": [
+     11.6,
+     2.5,
+     -0.6
+    ],
+    "to": [
+     11.0,
+     2.45,
+     -1.4
+    ],
+    "look": [
+     8.6,
+     2.3,
+     -6.2
+    ]
+   },
+   "at": 20
+  },
+  {
+   "note": "honest town market",
+   "time": "day",
+   "crowd": {
+    "n": 16,
+    "center": [
+     -9,
+     1.2
+    ],
+    "spread": [
+     7,
+     2.2
+    ],
+    "faces": [
+     "happy",
+     "grin",
+     "happy",
+     "neutral"
+    ],
+    "anims": [
+     "idle",
+     "wave",
+     "nod",
+     "cheer"
+    ],
+    "seed": 9,
+    "look": [
+     -9,
+     8
+    ]
+   },
+   "actors": [
+    {
+     "id": "baker",
+     "pos": [
+      -10.6,
+      5.0
+     ],
+     "rot": 180,
+     "face": "happy",
+     "anim": "hold",
+     "hold": {
+      "type": "bread",
+      "n": 2
+     }
+    }
+   ],
+   "cam": {
+    "on": "house:bakery",
+    "shot": "wide",
+    "orbit": 24,
+    "y": -0.5
+   },
+   "at": 28
+  },
+  {
+   "note": "mostly",
+   "time": "day",
+   "actors": [
+    {
+     "id": "baker",
+     "pos": [
+      -10.6,
+      5.0
+     ],
+     "rot": 180,
+     "face": "smug",
+     "anim": "cross"
+    }
+   ],
+   "cam": {
+    "on": "baker",
+    "shot": "close",
+    "angle": 12,
+    "push": 1,
+    "shake": 2
+   },
+   "at": 35
+  },
+  {
+   "note": "Mrs Bell",
+   "time": "dusk",
+   "actors": [
+    {
+     "id": "bell",
+     "pos": [
+      -18.6,
+      -4.8
+     ],
+     "rot": 10,
+     "face": "happy",
+     "anim": "wave",
+     "talk": false
+    }
+   ],
+   "lanterns": {
+    "*": "on",
+    "bell": "pulse"
+   },
+   "cam": {
+    "on": "bell",
+    "shot": "full",
+    "angle": -30,
+    "push": 1
+   },
+   "at": 36
+  },
+  {
+   "note": "baker lantern flickers",
+   "time": "dusk",
+   "lanterns": {
+    "*": "on",
+    "bakery": "flicker"
+   },
+   "actors": [
+    {
+     "id": "baker",
+     "pos": [
+      -10.4,
+      5.2
+     ],
+     "rot": 180,
+     "face": "grin",
+     "anim": "offer",
+     "hold": {
+      "type": "bread",
+      "n": 2
+     }
+    }
+   ],
+   "cam": {
+    "pos": [
+     -6.6,
+     2.6,
+     1.2
+    ],
+    "to": [
+     -7.0,
+     2.5,
+     2.2
+    ],
+    "look": [
+     -9.3,
+     2.2,
+     6.2
+    ]
+   },
+   "at": 44
+  },
+  {
+   "note": "bread is fresh",
+   "time": "dusk",
+   "lanterns": {
+    "*": "on",
+    "bakery": "flicker"
+   },
+   "actors": [
+    {
+     "id": "baker",
+     "pos": [
+      -10.4,
+      5.2
+     ],
+     "rot": 180,
+     "face": "grin",
+     "anim": "offer",
+     "talk": true,
+     "hold": {
+      "type": "bread",
+      "n": 2
+     }
+    }
+   ],
+   "cam": {
+    "on": "baker",
+    "shot": "close",
+    "angle": -35,
+    "push": 1
+   },
+   "at": 50
+  },
+  {
+   "note": "Leo intro",
+   "time": "day",
+   "actors": [
+    {
+     "id": "leo",
+     "pos": [
+      17.4,
+      -4.5
+     ],
+     "rot": 0,
+     "face": "grin",
+     "anim": "wave"
+    }
+   ],
+   "cam": {
+    "on": "leo",
+    "shot": "medium",
+    "angle": 20,
+    "push": 1
+   },
+   "at": 56
+  },
+  {
+   "note": "Leo lantern blinks",
+   "time": "night",
+   "lanterns": {
+    "*": "on",
+    "leo": {
+     "mode": "blink",
+     "rate": 4
+    }
+   },
+   "actors": [
+    {
+     "id": "leo",
+     "pos": [
+      17.0,
+      -4.8
+     ],
+     "rot": 25,
+     "face": "worried",
+     "anim": "nervous",
+     "talk": true
+    }
+   ],
+   "cam": {
+    "pos": [
+     20.8,
+     1.4,
+     -1.6
+    ],
+    "to": [
+     20.2,
+     1.6,
+     -2.4
+    ],
+    "look": [
+     17.6,
+     2.1,
+     -6
+    ]
+   },
+   "at": 61
+  },
+  {
+   "note": "not scared",
+   "time": "night",
+   "lanterns": {
+    "*": "on",
+    "leo": {
+     "mode": "blink",
+     "rate": 5
+    }
+   },
+   "actors": [
+    {
+     "id": "leo",
+     "pos": [
+      17.0,
+      -4.8
+     ],
+     "rot": 0,
+     "face": "scared",
+     "anim": "scared",
+     "talk": true
+    }
+   ],
+   "cam": {
+    "on": "leo",
+    "shot": "close",
+    "angle": -10,
+    "push": 1,
+    "shake": 2.5
+   },
+   "at": 66
+  },
+  {
+   "note": "only one rule",
+   "time": "dusk",
+   "cam": {
+    "pos": [
+     -22,
+     0.8,
+     0.5
+    ],
+    "to": [
+     -22,
+     4.5,
+     0.5
+    ],
+    "look": [
+     8,
+     3,
+     -4
+    ],
+    "fov": 48
+   },
+   "at": 70
+  },
+  {
+   "note": "never cover",
+   "time": "night",
+   "lanterns": {
+    "*": "on",
+    "bell": "flicker"
+   },
+   "props": [
+    {
+     "type": "cloth",
+     "pos": [
+      -17.95,
+      3.35,
+      -6.45
+     ],
+     "color": "#5b2a6b"
+    }
+   ],
+   "cam": {
+    "on": "lantern:bell",
+    "shot": "extreme",
+    "angle": -20,
+    "push": 1,
+    "y": 0.3
+   },
+   "at": 74
+  },
+  {
+   "note": "weird part",
+   "time": "night",
+   "actors": [
+    {
+     "id": "me",
+     "pos": [
+      1.0,
+      -3.2
+     ],
+     "rot": 0,
+     "face": "suspicious",
+     "talk": true
+    }
+   ],
+   "cam": {
+    "on": "me",
+    "shot": "close",
+    "angle": 0,
+    "push": 1
+   },
+   "at": 78
+  },
+  {
+   "note": "who lights them",
+   "time": "night",
+   "cam": {
+    "pos": [
+     4,
+     15,
+     9
+    ],
+    "to": [
+     -8,
+     13,
+     9
+    ],
+    "look": [
+     0,
+     1,
+     -5
+    ],
+    "lookTo": [
+     -10,
+     1,
+     -5
+    ],
+    "fov": 50
+   },
+   "at": 82
+  },
+  {
+   "note": "before the town",
+   "time": "dawn",
+   "hideWorld": true,
+   "lanterns": {
+    "props": "pulse"
+   },
+   "props": [
+    {
+     "type": "lanternPost",
+     "pos": [
+      -30,
+      0,
+      -6
+     ]
+    },
+    {
+     "type": "lanternPost",
+     "pos": [
+      -30,
+      0,
+      6
+     ]
+    },
+    {
+     "type": "lanternPost",
+     "pos": [
+      -20,
+      0,
+      -6
+     ]
+    },
+    {
+     "type": "lanternPost",
+     "pos": [
+      -20,
+      0,
+      6
+     ]
+    },
+    {
+     "type": "lanternPost",
+     "pos": [
+      -10,
+      0,
+      -6
+     ]
+    },
+    {
+     "type": "lanternPost",
+     "pos": [
+      -10,
+      0,
+      6
+     ]
+    },
+    {
+     "type": "lanternPost",
+     "pos": [
+      0,
+      0,
+      -6
+     ]
+    },
+    {
+     "type": "lanternPost",
+     "pos": [
+      0,
+      0,
+      6
+     ]
+    },
+    {
+     "type": "lanternPost",
+     "pos": [
+      10,
+      0,
+      -6
+     ]
+    },
+    {
+     "type": "lanternPost",
+     "pos": [
+      10,
+      0,
+      6
+     ]
+    },
+    {
+     "type": "lanternPost",
+     "pos": [
+      20,
+      0,
+      -6
+     ]
+    },
+    {
+     "type": "lanternPost",
+     "pos": [
+      20,
+      0,
+      6
+     ]
+    },
+    {
+     "type": "lanternPost",
+     "pos": [
+      30,
+      0,
+      -6
+     ]
+    },
+    {
+     "type": "lanternPost",
+     "pos": [
+      30,
+      0,
+      6
+     ]
+    }
+   ],
+   "cam": {
+    "pos": [
+     -14,
+     2.2,
+     0
+    ],
+    "to": [
+     6,
+     2.6,
+     0
+    ],
+    "look": [
+     0,
+     2,
+     -6
+    ],
+    "lookTo": [
+     20,
+     2,
+     -6
+    ]
+   },
+   "at": 87
+  },
+  {
+   "note": "Me? last night - home exterior",
+   "time": "night",
+   "cam": {
+    "on": "house:home",
+    "shot": "wide",
+    "angle": 10,
+    "push": 1
+   },
+   "at": 96
+  },
+  {
+   "note": "kitchen",
+   "time": "night",
+   "set": "kitchen",
+   "actors": [
+    {
+     "id": "mom",
+     "pos": [
+      -1.4,
+      1.6
+     ],
+     "rot": 55,
+     "face": "suspicious",
+     "anim": "hips",
+     "talk": false
+    },
+    {
+     "id": "me",
+     "pos": [
+      1.3,
+      1.4
+     ],
+     "rot": -55,
+     "face": "worried",
+     "crumbs": true
+    }
+   ],
+   "cam": {
+    "pos": [
+     0.3,
+     3.4,
+     9.5
+    ],
+    "to": [
+     0.2,
+     3.0,
+     8.4
+    ],
+    "look": [
+     0,
+     1.7,
+     0.5
+    ],
+    "fov": 52
+   },
+   "at": 99
+  },
+  {
+   "note": "who ate the cookie",
+   "time": "night",
+   "set": "kitchen",
+   "actors": [
+    {
+     "id": "mom",
+     "pos": [
+      -1.4,
+      1.6
+     ],
+     "rot": 55,
+     "face": "suspicious",
+     "anim": "point",
+     "talk": true
+    },
+    {
+     "id": "me",
+     "pos": [
+      1.3,
+      1.4
+     ],
+     "rot": -55,
+     "face": "worried",
+     "crumbs": true
+    }
+   ],
+   "cam": {
+    "on": "mom",
+    "shot": "close",
+    "angle": -15,
+    "push": 1
+   },
+   "at": 102
+  },
+  {
+   "note": "not me",
+   "time": "night",
+   "set": "kitchen",
+   "actors": [
+    {
+     "id": "me",
+     "pos": [
+      1.3,
+      1.4
+     ],
+     "rot": -55,
+     "face": "grin",
+     "talk": true,
+     "crumbs": true,
+     "anim": "shrug"
+    },
+    {
+     "id": "mom",
+     "pos": [
+      -1.4,
+      1.6
+     ],
+     "rot": 55,
+     "face": "suspicious",
+     "anim": "hips"
+    }
+   ],
+   "cam": {
+    "on": "me",
+    "shot": "close",
+    "angle": 15,
+    "push": 1
+   },
+   "at": 106
+  },
+  {
+   "note": "lantern stayed bright",
+   "time": "night",
+   "lanterns": {
+    "*": "on",
+    "home": "pulse"
+   },
+   "cam": {
+    "on": "lantern:home",
+    "shot": "extreme",
+    "angle": -25,
+    "push": 1
+   },
+   "at": 110
+  },
+  {
+   "note": "mom looks at lantern",
+   "time": "night",
+   "actors": [
+    {
+     "id": "mom",
+     "pos": [
+      -0.7,
+      -4.8
+     ],
+     "rot": 20,
+     "headTo": [
+      0.05,
+      -6.6
+     ],
+     "headUp": 15,
+     "face": "suspicious"
+    },
+    {
+     "id": "me",
+     "pos": [
+      1.5,
+      -4.3999999999999995
+     ],
+     "rot": -25,
+     "face": "worried",
+     "crumbs": true
+    }
+   ],
+   "cam": {
+    "pos": [
+     -3.8,
+     2.4,
+     -0.6
+    ],
+    "to": [
+     -3.4,
+     2.4,
+     -1.2
+    ],
+    "look": [
+     0.2,
+     2.2,
+     -5.6
+    ]
+   },
+   "at": 115
+  },
+  {
+   "note": "then at me",
+   "time": "night",
+   "actors": [
+    {
+     "id": "mom",
+     "pos": [
+      -0.7,
+      -4.8
+     ],
+     "rot": 50,
+     "headTo": [
+      1.5,
+      -4.4
+     ],
+     "face": "suspicious"
+    },
+    {
+     "id": "me",
+     "pos": [
+      1.5,
+      -4.3999999999999995
+     ],
+     "rot": -25,
+     "face": "worried",
+     "crumbs": true
+    }
+   ],
+   "cam": {
+    "on": "mom",
+    "shot": "close",
+    "angle": -5,
+    "push": 1
+   },
+   "at": 120
+  },
+  {
+   "note": "crumbs on shirt",
+   "time": "night",
+   "actors": [
+    {
+     "id": "me",
+     "pos": [
+      1.5,
+      -4.3999999999999995
+     ],
+     "rot": 0,
+     "face": "worried",
+     "crumbs": true
+    },
+    {
+     "id": "mom",
+     "pos": [
+      -0.7,
+      -4.8
+     ],
+     "rot": 50,
+     "face": "suspicious"
+    }
+   ],
+   "cam": {
+    "pos": [
+     1.5,
+     1.7,
+     -1.2
+    ],
+    "to": [
+     1.5,
+     1.5,
+     -2.2
+    ],
+    "look": [
+     1.5,
+     1.25,
+     -4.4
+    ],
+    "shake": 0.5
+   },
+   "at": 123
+  },
+  {
+   "note": "didn't eat it",
+   "time": "night",
+   "actors": [
+    {
+     "id": "me",
+     "pos": [
+      1.5,
+      -4.3999999999999995
+     ],
+     "rot": 0,
+     "face": "worried",
+     "anim": "shake",
+     "talk": true,
+     "crumbs": true
+    }
+   ],
+   "cam": {
+    "on": "me",
+    "shot": "close",
+    "angle": -8,
+    "push": 1
+   },
+   "at": 130
+  },
+  {
+   "note": "my dog did",
+   "time": "night",
+   "set": "kitchen",
+   "actors": [
+    {
+     "id": "dog",
+     "pos": [
+      1.0,
+      2.4
+     ],
+     "rot": -20,
+     "anim": "wag"
+    }
+   ],
+   "props": [
+    {
+     "type": "crumbs",
+     "pos": [
+      301.0,
+      0.15,
+      2.9
+     ]
+    }
+   ],
+   "cam": {
+    "pos": [
+     0.6,
+     1.4,
+     6.4
+    ],
+    "to": [
+     0.7,
+     1.2,
+     5.4
+    ],
+    "look": [
+     1.0,
+     0.7,
+     2.4
+    ]
+   },
+   "at": 134
+  },
+  {
+   "note": "next morning lanterns die",
+   "time": "dawn",
+   "lanterns": {
+    "*": {
+     "mode": "goOff",
+     "at": 1.0,
+     "stagger": 0.14
+    }
+   },
+   "cam": {
+    "pos": [
+     -26,
+     10,
+     7
+    ],
+    "to": [
+     -22,
+     8.5,
+     6
+    ],
+    "look": [
+     2,
+     1.5,
+     -4
+    ],
+    "fov": 50
+   },
+   "at": 137
+  },
+  {
+   "note": "all at once - townsfolk shocked",
+   "time": "dawn",
+   "lanterns": {
+    "*": "off"
+   },
+   "crowd": {
+    "n": 12,
+    "center": [
+     -6,
+     -2
+    ],
+    "spread": [
+     3,
+     2
+    ],
+    "faces": [
+     "shocked",
+     "scared",
+     "surprised",
+     "worried"
+    ],
+    "anims": [
+     "scared",
+     "armsUp",
+     "lookAround",
+     "idle"
+    ],
+    "seed": 12,
+    "look": "cam"
+   },
+   "cam": {
+    "pos": [
+     -6,
+     2.6,
+     5
+    ],
+    "to": [
+     -6,
+     2.6,
+     3.5
+    ],
+    "look": [
+     -6,
+     1.8,
+     -2
+    ],
+    "fov": 55
+   },
+   "at": 147
+  },
+  {
+   "note": "except one",
+   "time": "dawn",
+   "lanterns": {
+    "*": "off",
+    "home": "on"
+   },
+   "cam": {
+    "pos": [
+     -15,
+     2.8,
+     -1.5
+    ],
+    "to": [
+     -4,
+     2.6,
+     -2.8
+    ],
+    "look": [
+     -6,
+     2.5,
+     -6.6
+    ],
+    "lookTo": [
+     0.05,
+     2.55,
+     -6.58
+    ]
+   },
+   "at": 150
+  },
+  {
+   "note": "ours",
+   "time": "dawn",
+   "lanterns": {
+    "*": "off",
+    "home": "pulse"
+   },
+   "cam": {
+    "on": "lantern:home",
+    "shot": "extreme",
+    "angle": 0,
+    "push": 1,
+    "y": 0.2
+   },
+   "at": 152
+  },
+  {
+   "note": "whole town at our door",
+   "time": "dawn",
+   "lanterns": {
+    "*": "off",
+    "home": "pulse"
+   },
+   "crowd": {
+    "n": 22,
+    "center": [
+     0.5,
+     0.3
+    ],
+    "spread": [
+     6,
+     3.2
+    ],
+    "faces": [
+     "surprised",
+     "suspicious",
+     "worried",
+     "shocked",
+     "neutral"
+    ],
+    "anims": [
+     "idle",
+     "lookAround",
+     "point",
+     "idle",
+     "cross"
+    ],
+    "seed": 4,
+    "look": [
+     -0.6,
+     -7
+    ]
+   },
+   "actors": [
+    {
+     "id": "mom",
+     "pos": [
+      -2.0,
+      -5.9
+     ],
+     "rot": 0,
+     "face": "worried"
+    },
+    {
+     "id": "me",
+     "pos": [
+      -0.4,
+      -5.9
+     ],
+     "rot": 0,
+     "face": "scared",
+     "anim": "nervous"
+    },
+    {
+     "id": "dog",
+     "pos": [
+      0.6,
+      -5.6
+     ],
+     "rot": 10,
+     "anim": "tilt"
+    }
+   ],
+   "cam": {
+    "pos": [
+     2,
+     6,
+     5.5
+    ],
+    "to": [
+     1.5,
+     5,
+     4
+    ],
+    "look": [
+     -0.8,
+     1.8,
+     -6
+    ],
+    "fov": 52
+   },
+   "at": 153
+  },
+  {
+   "note": "what we know",
+   "time": "dawn",
+   "lanterns": {
+    "*": "off",
+    "home": "pulse"
+   },
+   "actors": [
+    {
+     "id": "me",
+     "pos": [
+      -0.4,
+      -5.9
+     ],
+     "rot": 0,
+     "faceAt": [
+      [
+       0,
+       "worried"
+      ],
+      [
+       1.4,
+       "smug"
+      ]
+     ]
+    }
+   ],
+   "cam": {
+    "on": "me",
+    "shot": "close",
+    "angle": 0,
+    "push": 1,
+    "shake": 0.6
+   },
+   "at": 162
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "note": "Daily blocky story videos, one per day in this order. After emailing, set status to done with the date. A specific request from Adin overrides the order.",
+ "stories": [
+  {"n":1,"title":"Say My Name 💸","premise":"In this world, every time someone says your name, a coin falls on you. The narrator has a name nobody wants to say, until the twist.","status":"todo"},
+  {"n":2,"title":"Don't Step Off The Path 🟦","premise":"A painted line runs through town and nobody ever crosses it. One night the narrator's dog runs over it.","status":"todo"},
+  {"n":3,"title":"Your Temper Steals Your Years 👴","premise":"Getting angry turns your hair gray and makes the people around you younger. Kids go gray, grandpa starts skipping.","status":"todo"},
+  {"n":4,"title":"Your Fear Walks Behind You 👻","premise":"Everyone's biggest fear follows them as a blocky shadow creature. Spooky, never gory.","status":"todo"},
+  {"n":5,"title":"First Awake Picks the Weather ☀️","premise":"Whoever wakes first each morning picks the day's weather. The narrator sets 40 alarms. Add simple rain/snow to the renderer.","status":"todo"},
+  {"n":6,"title":"The Memory Shop 🧠","premise":"People sell memories as glowing jars. The narrator learns Mom sold one about them.","status":"todo"},
+  {"n":7,"title":"The Wall 🧱","premise":"A giant wall splits the rich side from the poor side. Two kids pass notes through a crack.","status":"todo"},
+  {"n":8,"title":"The Houses Move at Night 🏘️","premise":"Every night the houses shuffle; you wake up next to strangers.","status":"todo"},
+  {"n":9,"title":"Everyone Dances at Noon 💃","premise":"At noon the whole town must dance. Comedy.","status":"todo"},
+  {"n":10,"title":"Bad Luck Is Real 🪞","premise":"Bad luck is real; someone breaks a mirror and the whole street pays.","status":"todo"}
+ ],
+ "done_before": [{"title":"The Lanterns Never Lie 🏮","date":"2026-12-13"}]
+}
