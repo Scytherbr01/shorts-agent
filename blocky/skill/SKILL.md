@@ -97,5 +97,7 @@ Single frame: `node render.mjs P still 12.5 --out s.jpg`.
 node SKILL_DIR/scripts/render.mjs P video          # 720x1280 30fps -> P/silent.mp4 (~6 fps on 2 CPU cores)
 bash SKILL_DIR/scripts/finish.sh P P/vo.wav "P/<Title>.mp4"   # 1080x1920, voice + soft music bed
 ```
+finish.sh raises the music bed when the narration ends and then runs `scripts/check_audio.sh` on the output, which fails if the
+audio stops early or any 0.8 s stretch (including the last seconds) is below -35 dB. Never send a video that fails it; fix and re-run.
 Check a contact sheet of the final (`ffmpeg -i out.mp4 -vf fps=1/5,scale=180:-1,tile=7x2 c.jpg`),
 then deliver the MP4 with the title + emoji and a short caption/hashtag suggestion.
