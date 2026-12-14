@@ -73,8 +73,14 @@ lookAround nod shake jump facepalm hips think lean sit run; `walkTo:[x,z]` (+wal
 Dog anims: wag sniff tilt sit.
 **Lanterns** (per house id, `*` = all, `props` = lantern props): on off flicker blink(rate) pulse
 goOff(at, stagger) goOn(at). Use these as the "magic" for any rule (glowing keys/lamps/windows).
-**Props**: cookie plate crumbs bread(n) cloth crate barrel key lantern lanternPost tree bench sign coin coinPile(size, color: grey for stone).
+**Props**: cookie plate crumbs bread(n) ball note cloth crate barrel key lantern lanternPost tree bench sign coin coinPile(size, color: grey for stone).
 **Coin rain** (per shot): `"coinRain":[{"on": actorId | [x,z], "rate": coins/sec, "start": s, "dur": s, "spread": 0.4}]`. Coins fall from the sky, bounce off the head and land; each hit adds a coin ding in finish.sh. Hair also has `pigtails`.
+**Painted lines** (world): `"lines":[{"id":"street","points":[[x,z],...],"closed":false,"color":"#2f8cff","width":0.6,"hidden":false}]`
+glowing stripes on the ground (borders, paths, a ring around a house). Per shot `"lines":{"street":"on|off|pulse|glow|flash"}`
+or `{"mode":"pulse","color":"#e03b3b"}`; unlisted lines use their default (hidden → off). At night/dusk they cast light near `cam.look`.
+**Moving props**: any shot prop takes `"to":[x,y,z]` (travels over the shot; `moveDur`, `moveStart`, `"ease":false`),
+`"hop"`: bounce height, `"hops"`: bounces, `"spin":true` to roll. Props also include `ball` (color, r) and `note` (paper letter).
+**Dogs** can `hold` a prop in the mouth and `holdL` a prop on the collar.
 **Camera**: preset `{"on": actorId | "lantern:id" | "house:id", "shot": extreme|close|medium|full|wide,
 "angle": deg around the subject (0 = in front), "push": 1 (push in) / -1 (pull out), "orbit": deg,
 "slide": units, "rise", "y", "dist", "fov", "shake"}` or raw `{"pos","to","look","lookTo","fov"}`.

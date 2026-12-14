@@ -212,6 +212,32 @@ function makeDog(id, spec) {
   return { id, kind: 'dog', spec, root, body, legs, head, tail, faces: {}, props: {} };
 }
 
+// ---------- painted lines (glowing ground stripes) ----------
+const lines = {};
+function makeLine(L) {
+  const g = new THREE.Group(); const w = L.width || 0.6; const m = new THREE.MeshLambertMaterial({ color: col(L.color || '#2f7fe8'), emissive: col(L.color || '#2f7fe8'), emissiveIntensity: 0.35 });
+  const pts = L.points.slice(); if (L.closed) pts.push(pts[0]);
+  for (let i = 0; i + 1 < pts.length; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[i + 1]; const len = Math.hypot(x1 - x0, z1 - z0);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, len + w), m); b.position.set((x0 + x1) / 2, 0.03, (z0 + z1) / 2); b.rotation.y = Math.atan2(x1 - x0, z1 - z0); b.receiveShadow = true; g.add(b); }
+  const light = new THREE.PointLight(col(L.color || '#2f7fe8'), 0, 9, 1.4); g.add(light);
+  worldRoot.add(g); return { g, m, spec: L, light, base: col(L.color || '#2f7fe8') };
+}
+function updateLines(s, tt, t) {
+  const night = ['night', 'dusk'].includes(s.time || story.time);
+  for (const id in lines) { const L = lines[id]; let md = (s.lines || {})[id] ?? (L.spec.hidden ? 'off' : 'on');
+    if (typeof md === 'string') md = { mode: md };
+    L.g.visible = md.mode !== 'off'; L.m.color.copy(md.color ? col(md.color) : L.base); L.m.emissive.copy(L.m.color);
+    const k = ease(Math.min(1, tt / Math.max(0.01, s.dur)));
+    let e = night ? 0.8 : 0.35;
+    if (md.mode === 'pulse') e = e + 0.5 * (0.5 + 0.5 * Math.sin(t * 6));
+    if (md.mode === 'flash') e = e + k * 2.2 + 0.3 * Math.sin(t * 20) * k;
+    if (md.mode === 'glow') e = e + 0.9;
+    L.m.emissiveIntensity = e;
+    const at = md.light || (s.cam && s.cam.look && Array.isArray(s.cam.look) ? [s.cam.look[0], s.cam.look[2]] : null);
+    if (night && at && md.mode !== 'off') { L.light.position.set(at[0], 1.2, at[1]); L.light.color.copy(L.m.color); L.light.intensity = 6 + e * 6; } else L.light.intensity = 0;
+  }
+}
+
 // ---------- props ----------
 function makeProp(p) {
   const g = new THREE.Group(); const t = p.type;
@@ -234,6 +260,8 @@ function makeProp(p) {
   else if (t === 'lanternPost') { box(0.22, 2.2, 0.22, mat('#2b2622'), 0, 1.1, 0, g); box(0.7, 0.1, 0.1, mat('#2b2622'), 0.3, 2.2, 0, g); const L = makeLantern(); L.group.position.set(0.6, 1.8, 0); g.add(L.group); g.userData.lantern = L; }
   else if (t === 'tree') addTree(g, 0, 0);
   else if (t === 'bench') { box(2, 0.12, 0.6, mat('#8a5a2b'), 0, 0.5, 0, g); box(0.12, 0.5, 0.5, mat('#444'), -0.8, 0.25, 0, g); box(0.12, 0.5, 0.5, mat('#444'), 0.8, 0.25, 0, g); }
+  else if (t === 'ball') { const c = new THREE.Mesh(new THREE.SphereGeometry(p.r || 0.18, 14, 10), mat(p.color || '#e23b3b')); c.castShadow = true; c.position.y = p.r || 0.18; g.add(c); box(0.37, 0.05, 0.05, mat('#ffffff'), 0, (p.r || 0.18), 0, g); }
+  else if (t === 'note') { box(0.42, 0.02, 0.3, mat('#fbf6e6'), 0, 0.01, 0, g); for (let i = 0; i < 3; i++) box(0.3, 0.022, 0.025, mat('#4a5a8a'), 0, 0.012, -0.08 + i * 0.08, g); }
   else if (t === 'sign') { box(1.8, 0.7, 0.1, mat(p.color || '#6b4a2a'), 0, 0, 0, g); }
   else box(0.5, 0.5, 0.5, mat(p.color || '#999'), 0, 0.25, 0, g);
   if (p.pos) g.position.set(...p.pos);
@@ -322,6 +350,7 @@ function buildWorld(wspec) {
     const H = makeHouse(h); H.group.userData.bld = true; worldRoot.add(H.group); houses[h.id || ('h' + i)] = H;
   });
   for (const t of (wspec.trees || [])) addTree(worldRoot, t[0], t[1], t[2] || 1);
+  for (const L of (wspec.lines || [])) lines[L.id || 'line'] = makeLine(L);
   for (const p of (wspec.props || [])) { const g = makeProp(p); worldRoot.add(g); if (g.userData.lantern) houses[p.id || ('p' + Math.random())] = { id: p.id, lantern: g.userData.lantern, wins: [], spec: {} }; }
   if (wspec.tower) {
     const [tx, tz] = wspec.tower; const g = new THREE.Group(); g.position.set(tx, 0, tz); g.userData.bld = true; worldRoot.add(g);
@@ -397,6 +426,11 @@ function setupShot(s) {
     const a = getActor(spec.id); a.root.visible = true; a.cur = spec; s._actors.push(a);
     for (const k in a.props) { a.props[k].parent && a.props[k].parent.remove(a.props[k]); }
     a.props = {};
+    if (a.kind === 'dog') {
+      if (spec.hold) { const p = makeProp(typeof spec.hold === 'string' ? { type: spec.hold } : spec.hold); p.position.set(0, -0.32, 0.36); a.head.add(p); a.props.hold = p; }
+      if (spec.holdL) { const p = makeProp(typeof spec.holdL === 'string' ? { type: spec.holdL } : spec.holdL); p.position.set(0, 0.7, 0.52); p.rotation.x = 1.3; a.body.add(p); a.props.holdL = p; }
+      continue;
+    }
     if (spec.hold) { const p = makeProp(typeof spec.hold === 'string' ? { type: spec.hold } : spec.hold); p.position.set(0, -0.95, 0.28); a.arms[1].add(p); a.props.hold = p; }
     if (spec.holdL) { const p = makeProp(typeof spec.holdL === 'string' ? { type: spec.holdL } : spec.holdL); p.position.set(0, -0.95, 0.28); a.arms[0].add(p); a.props.holdL = p; }
     if (spec.crumbs) { const p = makeProp({ type: 'crumbs' }); p.position.set(0, 0.45, 0.27); a.torso.add(p); a.props.crumbs = p; }
@@ -421,7 +455,16 @@ function setupShot(s) {
       const c = new THREE.Mesh(COIN_GEO(), rs.color ? mat(rs.color) : COIN_MAT()); c.castShadow = true; propRoot.add(c);
       s._coins.push({ c, ts, rs, ox: (r() - 0.5) * (rs.spread || 0.5), oz: (r() - 0.5) * (rs.spread || 0.5), ang: r() * 6.28, spin: 6 + r() * 8 }); }
   }
-  for (const p of (s.props || [])) { const g = makeProp(p); g.position.add(p.interior ? kitchenRoot.position : new THREE.Vector3()); propRoot.add(g); }
+  for (const p of (s.props || [])) { const g = makeProp(p); g.position.add(p.interior ? kitchenRoot.position : new THREE.Vector3()); propRoot.add(g);
+    if (p.to) g.userData.move = { from: g.position.clone(), to: new THREE.Vector3(...p.to).add(p.interior ? kitchenRoot.position : new THREE.Vector3()), spec: p }; }
+}
+// props with "to":[x,y,z] travel there over the shot ("moveDur", "moveStart"); "hop": bounce height, "hops": bounce count, "spin": roll
+function updateMovingProps(s, tt) {
+  for (const g of propRoot.children) { const m = g.userData.move; if (!m) continue; const p = m.spec;
+    const k = Math.max(0, Math.min(1, (tt - (p.moveStart || 0)) / (p.moveDur || s.dur)));
+    g.position.lerpVectors(m.from, m.to, p.ease === false ? k : ease(k));
+    if (p.hop) g.position.y += Math.abs(Math.sin(k * Math.PI * (p.hops || 2))) * p.hop * (1 - k * 0.6);
+    if (p.spin) g.rotation.x = k * (p.spin === true ? 12 : p.spin); }
 }
 function lookYaw(from, to) { return Math.atan2(to[0] - from[0], to[1] - from[1]); }
 function poseHuman(a, spec, tt, dur, t, s) {
@@ -605,6 +648,8 @@ function renderAt(t, opts = {}) {
     poseHuman(c.a, spec, tt, s.dur, t, s);
   }
   updateLanterns(s, tt, t);
+  updateLines(s, tt, t);
+  updateMovingProps(s, tt);
   for (const k of s._coins) {
     const a = tt - k.ts; if (a < 0) { k.c.visible = false; continue; } k.c.visible = true;
     const on = k.rs.on; let tx, tz, hy;
