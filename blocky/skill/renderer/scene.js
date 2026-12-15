@@ -173,7 +173,7 @@ function makeCharacter(id, spec) {
   const faceMat = new THREE.MeshLambertMaterial({ map: null, color: 0xffffff });
   const hm = [skinM, skinM, skinM, skinM, faceMat, skinM];
   const hmesh = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.76, 0.76), hm); hmesh.position.y = 0.4; hmesh.castShadow = true; head.add(hmesh);
-  const hairM = mat(spec.hairColor);
+  const hairM = new THREE.MeshLambertMaterial({ color: col(spec.hairColor) });
   const hs = spec.hair;
   if (hs === 'short' || hs === 'pigtails' || hs === 'long' || hs === 'bun' || hs === 'spiky' || hs === 'curly') {
     box(0.86, 0.2, 0.82, hairM, 0, 0.84, -0.01, head);
@@ -190,7 +190,9 @@ function makeCharacter(id, spec) {
   if (spec.hat === 'cap') { box(0.86, 0.24, 0.84, mat(spec.hatColor || '#c0392b'), 0, 0.88, 0, head); box(0.8, 0.06, 0.4, mat(spec.hatColor || '#c0392b'), 0, 0.78, 0.5, head); }
   if (spec.hat === 'top') { box(0.9, 0.06, 0.9, mat('#222'), 0, 0.82, 0, head); box(0.6, 0.55, 0.6, mat('#222'), 0, 1.1, 0, head); }
   root.scale.setScalar(spec.scale);
-  const a = { id, kind: 'human', spec, root, body, legs, arms, head, torso, faceMat, faces: {}, props: {} };
+  const steam = [];
+  for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), new THREE.MeshLambertMaterial({ color: 0xf2f2f2, transparent: true, opacity: 0.8 })); m.visible = false; head.add(m); steam.push(m); }
+  const a = { id, kind: 'human', spec, root, body, legs, arms, head, torso, faceMat, faces: {}, props: {}, hairM, steam };
   return a;
 }
 function makeDog(id, spec) {
@@ -262,6 +264,17 @@ function makeProp(p) {
   else if (t === 'bench') { box(2, 0.12, 0.6, mat('#8a5a2b'), 0, 0.5, 0, g); box(0.12, 0.5, 0.5, mat('#444'), -0.8, 0.25, 0, g); box(0.12, 0.5, 0.5, mat('#444'), 0.8, 0.25, 0, g); }
   else if (t === 'ball') { const c = new THREE.Mesh(new THREE.SphereGeometry(p.r || 0.18, 14, 10), mat(p.color || '#e23b3b')); c.castShadow = true; c.position.y = p.r || 0.18; g.add(c); box(0.37, 0.05, 0.05, mat('#ffffff'), 0, (p.r || 0.18), 0, g); }
   else if (t === 'note') { box(0.42, 0.02, 0.3, mat('#fbf6e6'), 0, 0.01, 0, g); for (let i = 0; i < 3; i++) box(0.3, 0.022, 0.025, mat('#4a5a8a'), 0, 0.012, -0.08 + i * 0.08, g); }
+  else if (t === 'cake') { const c1 = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.26, 16), mat(p.color || '#f4c6d6')); c1.position.y = 0.13; c1.castShadow = true; g.add(c1);
+    const c2 = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.05, 16), mat('#ffffff')); c2.position.y = 0.27; g.add(c2);
+    if (p.candle !== false) { box(0.05, 0.2, 0.05, mat('#4aa3e0'), 0, 0.39, 0, g); box(0.05, 0.07, 0.05, mat('#ffd34a', { emissive: col('#ff9a00') }), 0, 0.53, 0, g); } }
+  else if (t === 'slice') { box(0.3, 0.26, 0.18, mat(p.color || '#f4c6d6'), 0, 0.13, 0, g); box(0.3, 0.05, 0.18, mat('#ffffff'), 0, 0.28, 0, g); }
+  else if (t === 'remote') { box(0.12, 0.04, 0.4, mat('#222'), 0, 0, 0, g); box(0.05, 0.02, 0.05, mat('#e23b3b'), 0, 0.03, -0.12, g); }
+  else if (t === 'meter') { box(0.14, 1.3, 0.14, mat('#555'), 0, 0.65, 0, g); box(0.38, 0.5, 0.3, mat('#8a96a3'), 0, 1.5, 0, g); box(0.26, 0.18, 0.02, mat('#cfe8ff', { emissive: col('#203040') }), 0, 1.58, 0.16, g); }
+  else if (t === 'bike') { const wm = mat('#222'), fm = mat(p.color || '#e23b3b');
+    for (const z of [-0.55, 0.55]) { const w = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.06, 6, 16), wm); w.rotation.y = Math.PI / 2; w.position.set(0, 0.42, z); w.castShadow = true; g.add(w); }
+    const f1 = box(0.07, 0.07, 1.1, fm, 0, 0.75, 0, g); const f2 = box(0.07, 0.5, 0.07, fm, 0, 0.6, -0.2, g); box(0.07, 0.5, 0.07, fm, 0, 0.75, 0.5, g);
+    box(0.24, 0.07, 0.3, mat('#333'), 0, 0.98, -0.25, g); box(0.6, 0.06, 0.06, mat('#333'), 0, 1.02, 0.5, g); }
+  else if (t === 'door') { box(1.7, 3.0, 0.12, mat('#6b4a2a'), 0, 1.5, 0, g); box(1.3, 2.7, 0.14, new THREE.MeshBasicMaterial({ color: 0x14110e }), 0, 1.35, 0.01, g); }
   else if (t === 'sign') { box(1.8, 0.7, 0.1, mat(p.color || '#6b4a2a'), 0, 0, 0, g); }
   else box(0.5, 0.5, 0.5, mat(p.color || '#999'), 0, 0.25, 0, g);
   if (p.pos) g.position.set(...p.pos);
@@ -521,6 +534,15 @@ function poseHuman(a, spec, tt, dur, t, s) {
     case 'lean': B.rotation.x = 0.18; break;
     case 'sit': L[0].rotation.x = -1.5; L[1].rotation.x = -1.5; B.position.y = -0.5; break;
   }
+  // per-shot hair colour / size changes and anger steam
+  const hc0 = spec.hairColor || a.spec.hairColor;
+  if (spec.hairTo) { const k = Math.max(0, Math.min(1, (tt - (spec.hairStart || 0)) / (spec.hairDur || 1.2))); a.hairM.color.copy(col(hc0)).lerp(col(spec.hairTo), k); }
+  else a.hairM.color.set(col(hc0));
+  const sc0 = spec.scale ?? a.spec.scale;
+  if (spec.scaleTo != null) { const k = Math.max(0, Math.min(1, (tt - (spec.scaleStart || 0)) / (spec.scaleDur || 1.2))); a.root.scale.setScalar(lerp(sc0, spec.scaleTo, ease(k))); }
+  else a.root.scale.setScalar(sc0);
+  a.steam.forEach((m, i) => { m.visible = !!spec.steam; if (!spec.steam) return; const k = ((t * 0.9 + i / 4) % 1); const side = i % 2 ? 1 : -1;
+    m.position.set(side * (0.5 + k * 0.35), 0.9 + k * 1.1, 0); m.scale.setScalar(0.6 + k * 1.3); m.material.opacity = 0.85 * (1 - k); });
   if (spec.headTo) { const target = spec.headTo === 'cam' ? camXZ : spec.headTo; let hy = lookYaw(pos, target) - yaw; hy = Math.atan2(Math.sin(hy), Math.cos(hy)); Hd.rotation.y = Math.max(-1.1, Math.min(1.1, hy)); }
   if (spec.headUp) Hd.rotation.x = -spec.headUp * D2R;
   // face + talking

@@ -80,6 +80,12 @@ glowing stripes on the ground (borders, paths, a ring around a house). Per shot 
 or `{"mode":"pulse","color":"#e03b3b"}`; unlisted lines use their default (hidden → off). At night/dusk they cast light near `cam.look`.
 **Moving props**: any shot prop takes `"to":[x,y,z]` (travels over the shot; `moveDur`, `moveStart`, `"ease":false`),
 `"hop"`: bounce height, `"hops"`: bounces, `"spin":true` to roll. Props also include `ball` (color, r) and `note` (paper letter).
+**Changes on a person (per shot actor)**: `"hairTo":"#d6d6d6"` fades hair colour over the shot (`hairStart`, `hairDur`, default 1.2 s);
+`"hairColor"` overrides the cast colour for that shot; `"scaleTo":1.1` grows/shrinks them (`scaleStart`, `scaleDur`; `"scale"` sets
+the shot's start size). Camera presets size to the cast scale, so use a raw camera on someone grown big. `"steam":true` puffs
+white steam from the head (anger). Props also: `cake` (candle:false), `slice`, `remote`, `meter` (parking meter), `bike`
+(rot 90 to ride along x; rider uses anim sit, y 0.52 and the same walkTo/to with walkEase/ease false), `door` (a doorway frame;
+in the kitchen put it on a side wall, e.g. pos [-5.8,0,-0.5] rot 90, interior true).
 **Dogs** can `hold` a prop in the mouth and `holdL` a prop on the collar.
 **Camera**: preset `{"on": actorId | "lantern:id" | "house:id", "shot": extreme|close|medium|full|wide,
 "angle": deg around the subject (0 = in front), "push": 1 (push in) / -1 (pull out), "orbit": deg,
