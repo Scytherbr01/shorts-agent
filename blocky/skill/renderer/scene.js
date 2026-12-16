@@ -92,7 +92,21 @@ function makeGlow() {
 
 // ---------- faces ----------
 // expressions: neutral happy grin sad surprised worried smug scared angry sleepy suspicious shocked
+function drawShadowFace(g, S, expr, opt) {
+  g.fillStyle = opt.skin; g.fillRect(0, 0, S, S);
+  const s = S / 128; g.save(); g.scale(s, s);
+  const ec = opt.eyeColor || '#ffe95a';
+  const glow = (x, y, rx, ry, rot) => { g.save(); g.shadowColor = ec; g.shadowBlur = 14; g.fillStyle = ec; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, 7); g.fill(); g.restore(); g.fillStyle = '#fffbe0'; g.beginPath(); g.ellipse(x, y, rx * 0.45, ry * 0.45, rot, 0, 7); g.fill(); };
+  if (expr === 'angry') { glow(40, 58, 15, 6, 0.35); glow(88, 58, 15, 6, -0.35); }
+  else if (expr === 'happy' || expr === 'grin') { g.save(); g.shadowColor = ec; g.shadowBlur = 14; g.strokeStyle = ec; g.lineWidth = 8; g.lineCap = 'round'; g.beginPath(); g.arc(40, 64, 12, Math.PI * 1.15, Math.PI * 1.85); g.moveTo(100, 64); g.arc(88, 64, 12, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); g.restore(); }
+  else if (expr === 'sad' || expr === 'worried' || expr === 'sleepy') { glow(40, 60, 13, 7, -0.3); glow(88, 60, 13, 7, 0.3); }
+  else if (expr === 'surprised' || expr === 'shocked') { glow(40, 56, 14, 14, 0); glow(88, 56, 14, 14, 0); }
+  else { glow(40, 56, 12, 14, 0); glow(88, 56, 12, 14, 0); }
+  if (opt.shadowMouth) { g.save(); g.shadowColor = ec; g.shadowBlur = 10; g.strokeStyle = ec; g.lineWidth = 4; g.beginPath(); g.moveTo(44, 94); for (let i = 0; i < 6; i++) g.lineTo(50 + i * 7, i % 2 ? 90 : 98); g.stroke(); g.restore(); }
+  g.restore();
+}
 function drawFace(g, S, expr, open, skin, opt) {
+  if (opt.shadow) return drawShadowFace(g, S, expr, opt);
   g.fillStyle = skin; g.fillRect(0, 0, S, S);
   const s = S / 128; g.save(); g.scale(s, s);
   const ink = '#1d1a1a'; g.fillStyle = ink; g.strokeStyle = ink; g.lineCap = 'round'; g.lineJoin = 'round';
@@ -147,6 +161,7 @@ function faceTex(a, expr, open) {
 
 // ---------- characters ----------
 function makeCharacter(id, spec) {
+  if (spec.shadow) { const sc = spec.shadowColor || '#1b1528'; spec = Object.assign({ skin: sc, shirt: sc, pants: sc, shoes: sc, hair: 'spiky', hairColor: sc }, spec); }
   spec = Object.assign({ skin: '#f2c79b', shirt: '#2f8fd8', pants: '#2b3a55', hair: 'short', hairColor: '#3b2a1a', scale: 1, shoes: '#222' }, spec);
   const root = new THREE.Group(); root.name = id;
   const body = new THREE.Group(); root.add(body);
@@ -193,7 +208,60 @@ function makeCharacter(id, spec) {
   const steam = [];
   for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), new THREE.MeshLambertMaterial({ color: 0xf2f2f2, transparent: true, opacity: 0.8 })); m.visible = false; head.add(m); steam.push(m); }
   const a = { id, kind: 'human', spec, root, body, legs, arms, head, torso, faceMat, faces: {}, props: {}, hairM, steam };
+  if (spec.shadow) makeShadowy(a);
   return a;
+}
+// shadow creatures: private see-through dark materials (fade with opacity/fadeTo), glowing eye face
+function makeShadowy(a) {
+  a.fadeMats = []; const sc = col(a.spec.shadowColor || '#1b1528');
+  a.root.traverse(o => { if (!o.isMesh) return; if (a.steam && a.steam.includes(o)) return;
+    const clone = m => { if (m === a.faceMat) { m.transparent = true; m.emissive = new THREE.Color(0xffffff); a.fadeMats.push(m); return m; }
+      const n = m.clone(); n.transparent = true; n.color = sc.clone(); n.emissive = new THREE.Color(a.spec.shadowGlow || '#140a24'); a.fadeMats.push(n); return n; };
+    o.material = Array.isArray(o.material) ? o.material.map(clone) : clone(o.material); o.castShadow = false; });
+  if (a.hairM) a.hairM = new THREE.MeshLambertMaterial(); // hair stays shadow-coloured
+}
+function applyFade(a, spec, tt) {
+  if (!a.fadeMats) return;
+  const o0 = spec.opacity ?? a.spec.opacity ?? 0.92;
+  let o = o0; if (spec.fadeTo != null) { const k = Math.max(0, Math.min(1, (tt - (spec.fadeStart || 0)) / (spec.fadeDur || 1.2))); o = lerp(o0, spec.fadeTo, k); }
+  for (const m of a.fadeMats) m.opacity = o;
+  a.root.visible = o > 0.01;
+}
+function makeSpider(id, spec) {
+  spec = Object.assign({ scale: 1, shadow: true, skin: spec.shadowColor || '#1b1528' }, spec);
+  const sc = spec.skin; const root = new THREE.Group(); const body = new THREE.Group(); root.add(body);
+  const m = mat(sc);
+  box(1.1, 0.7, 1.3, m, 0, 0.95, -0.35, body);
+  const head = new THREE.Group(); head.position.set(0, 0.9, 0.45); body.add(head);
+  const faceMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  const hmesh = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.55, 0.5), [m, m, m, m, faceMat, m]); head.add(hmesh);
+  const legs = [];
+  for (let i = 0; i < 4; i++) for (const side of [-1, 1]) {
+    const p = new THREE.Group(); p.position.set(side * 0.5, 0.95, 0.25 - i * 0.38); body.add(p);
+    const up = box(0.9, 0.14, 0.14, m, side * 0.42, 0.22, 0, p); up.rotation.z = side * 0.55;
+    box(0.14, 1.05, 0.14, m, side * 0.86, -0.2, 0, p);
+    p.rotation.y = side * (0.45 - i * 0.3); legs.push({ p, side, i });
+  }
+  root.scale.setScalar(spec.scale);
+  const faceT = canvasTex(64, 48, (g) => { g.fillStyle = sc; g.fillRect(0, 0, 64, 48); g.shadowColor = spec.eyeColor || '#ff5a5a'; g.shadowBlur = 8; g.fillStyle = spec.eyeColor || '#ff5a5a';
+    for (const [x, y, r] of [[22, 20, 6], [42, 20, 6], [12, 12, 3.5], [52, 12, 3.5], [16, 32, 3], [48, 32, 3], [32, 10, 3]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } });
+  faceMat.map = faceT; faceMat.emissiveMap = faceT;
+  const a = { id, kind: 'spider', spec, root, body, legs, head, faces: {}, props: {}, faceMat };
+  makeShadowy(a); return a;
+}
+function poseSpider(a, spec, tt, dur, t, s) {
+  let pos = [spec.pos[0], spec.pos[1]]; let yaw = (spec.rot || 0) * D2R;
+  if (spec.faceTo) yaw = lookYaw(pos, spec.faceTo === 'cam' ? [camera.position.x, camera.position.z] : spec.faceTo);
+  let walking = 0;
+  if (spec.walkTo) { const k = Math.min(1, tt / (spec.walkDur || dur)); if (k < 1) { yaw = lookYaw(pos, spec.walkTo); walking = 1; } pos = [lerp(pos[0], spec.walkTo[0], k), lerp(pos[1], spec.walkTo[1], k)]; }
+  const off = s.set === 'kitchen' ? 300 : 0;
+  a.root.position.set(pos[0] + off, spec.y || 0, pos[1]); a.root.rotation.y = yaw;
+  const sp = walking ? 14 : 3, amp = walking ? 0.35 : 0.06;
+  a.legs.forEach(L => { L.p.rotation.x = Math.sin(t * sp + L.i * 1.6 + (L.side > 0 ? Math.PI : 0)) * amp; });
+  a.body.position.y = walking ? Math.abs(Math.sin(t * sp)) * 0.06 : Math.sin(t * 2) * 0.03;
+  a.head.rotation.y = spec.anim === 'lookAround' ? Math.sin(t * 2) * 0.5 : 0;
+  a.root.scale.setScalar(spec.scaleTo != null ? lerp(spec.scale ?? a.spec.scale, spec.scaleTo, ease(Math.max(0, Math.min(1, (tt - (spec.scaleStart || 0)) / (spec.scaleDur || 1.2))))) : (spec.scale ?? a.spec.scale));
+  applyFade(a, spec, tt);
 }
 function makeDog(id, spec) {
   spec = Object.assign({ fur: '#a8743f', spot: '#6d4522', scale: 1 }, spec);
@@ -425,7 +493,7 @@ function resolveShots() {
 function getActor(id) {
   if (actors[id]) return actors[id];
   const c = (story.cast || {})[id]; if (!c) throw new Error('unknown actor ' + id);
-  const a = c.kind === 'dog' ? makeDog(id, c) : makeCharacter(id, c);
+  const a = c.kind === 'dog' ? makeDog(id, c) : c.kind === 'spider' ? makeSpider(id, c) : makeCharacter(id, c);
   scene.add(a.root); actors[id] = a; return a;
 }
 function setupShot(s) {
@@ -439,6 +507,7 @@ function setupShot(s) {
     const a = getActor(spec.id); a.root.visible = true; a.cur = spec; s._actors.push(a);
     for (const k in a.props) { a.props[k].parent && a.props[k].parent.remove(a.props[k]); }
     a.props = {};
+    if (a.kind === 'spider') continue;
     if (a.kind === 'dog') {
       if (spec.hold) { const p = makeProp(typeof spec.hold === 'string' ? { type: spec.hold } : spec.hold); p.position.set(0, -0.32, 0.36); a.head.add(p); a.props.hold = p; }
       if (spec.holdL) { const p = makeProp(typeof spec.holdL === 'string' ? { type: spec.holdL } : spec.holdL); p.position.set(0, 0.7, 0.52); p.rotation.x = 1.3; a.body.add(p); a.props.holdL = p; }
@@ -551,7 +620,8 @@ function poseHuman(a, spec, tt, dur, t, s) {
   let open = false;
   if (spec.talk) { open = isSpeaking(t) && Math.floor(t * 9 + (spec.phase || 0)) % 2 === 0; }
   if (spec.mouthOpen) open = true;
-  a.faceMat.map = faceTex(a, expr, open); a.faceMat.needsUpdate = true;
+  const ft = faceTex(a, expr, open); if (a.faceMat.map !== ft) { a.faceMat.map = ft; if (a.fadeMats) a.faceMat.emissiveMap = ft; a.faceMat.needsUpdate = true; }
+  applyFade(a, spec, tt);
 }
 function poseDog(a, spec, tt, dur, t, s) {
   let pos = [spec.pos[0], spec.pos[1]]; let yaw = (spec.rot || 0) * D2R;
@@ -574,7 +644,7 @@ function subjectPos(ref, s) {
   if (Array.isArray(ref)) return new THREE.Vector3(ref[0] + (s.set === 'kitchen' ? 300 : 0), ref[1], ref[2]);
   if (typeof ref === 'string' && ref.startsWith('lantern:')) { const H = houses[ref.slice(8)]; const v = new THREE.Vector3(); H.lantern.group.getWorldPosition(v); return v; }
   if (typeof ref === 'string' && ref.startsWith('house:')) { const H = houses[ref.slice(6)]; const v = new THREE.Vector3(); H.group.getWorldPosition(v); v.y = 2.6; const f = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), H.group.rotation.y); v.addScaledVector(f, 0.5); return v; }
-  const a = actors[ref]; const v = a.root.position.clone(); v.y += (a.kind === 'dog' ? 0.8 : 2.35) * a.spec.scale; return v;
+  const a = actors[ref]; const v = a.root.position.clone(); v.y += (a.kind === 'dog' ? 0.8 : a.kind === 'spider' ? 1.0 : 2.35) * a.spec.scale; return v;
 }
 function subjectFwd(ref) {
   if (typeof ref === 'string' && (ref.startsWith('lantern:') || ref.startsWith('house:'))) { const H = houses[ref.split(':')[1]]; return new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), H.group.rotation.y); }
@@ -595,7 +665,7 @@ function placeCamera(s, tt) {
     look = l0.lerp(l1, k);
   } else {
     const ref = c.on; const tgt = subjectPos(ref, s); const fwd = subjectFwd(ref);
-    const objScale = typeof ref === 'string' && ref.startsWith('lantern:') ? 1.7 : (actors[ref] ? actors[ref].spec.scale * (actors[ref].kind === 'dog' ? 0.6 : 1) : 1);
+    const objScale = typeof ref === 'string' && ref.startsWith('lantern:') ? 1.7 : (actors[ref] ? actors[ref].spec.scale * (actors[ref].kind === 'dog' || actors[ref].kind === 'spider' ? 0.6 : 1) : 1);
     const dist = { extreme: 2.0, close: 3.0, medium: 5.2, wide: 12, full: 7.5 }[c.shot || 'medium'] * (c.dist || 1) * (c.shot === 'wide' ? 1 : objScale);
     const hgt = { extreme: 0.05, close: 0.05, medium: 0.25, wide: 2.8, full: 0.6 }[c.shot || 'medium'] + (c.y || 0);
     let ang = (c.angle || 0) * D2R + (c.orbit || 0) * D2R * (k - 0.5);
@@ -662,9 +732,9 @@ function renderAt(t, opts = {}) {
   if (si !== curShot) { setupShot(s); curShot = si; }
   const tt = t - s.start;
   // position subjects first (camera presets track them), then pose with the final camera
-  for (const a of s._actors) { a.kind === 'dog' ? poseDog(a, a.cur, tt, s.dur, t, s) : poseHuman(a, a.cur, tt, s.dur, t, s); }
+  for (const a of s._actors) { a.kind === 'dog' ? poseDog(a, a.cur, tt, s.dur, t, s) : a.kind === 'spider' ? poseSpider(a, a.cur, tt, s.dur, t, s) : poseHuman(a, a.cur, tt, s.dur, t, s); }
   placeCamera(s, tt);
-  for (const a of s._actors) { a.kind === 'dog' ? poseDog(a, a.cur, tt, s.dur, t, s) : poseHuman(a, a.cur, tt, s.dur, t, s); }
+  for (const a of s._actors) { a.kind === 'dog' ? poseDog(a, a.cur, tt, s.dur, t, s) : a.kind === 'spider' ? poseSpider(a, a.cur, tt, s.dur, t, s) : poseHuman(a, a.cur, tt, s.dur, t, s); }
   for (const c of s._crowd) {
     const spec = { pos: [c.x, c.z], anim: c.anim, face: c.face, phase: c.phase, faceTo: s.crowd.look === 'cam' ? 'cam' : (s.crowd.look || [c.x, c.z + 5]) };
     poseHuman(c.a, spec, tt, s.dur, t, s);

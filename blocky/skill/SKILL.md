@@ -86,6 +86,12 @@ the shot's start size). Camera presets size to the cast scale, so use a raw came
 white steam from the head (anger). Props also: `cake` (candle:false), `slice`, `remote`, `meter` (parking meter), `bike`
 (rot 90 to ride along x; rider uses anim sit, y 0.52 and the same walkTo/to with walkEase/ease false), `door` (a doorway frame;
 in the kitchen put it on a side wall, e.g. pos [-5.8,0,-0.5] rot 90, interior true).
+**Shadow creatures** (cast): `"shadow":true` on a person makes a see-through dark figure with glowing eyes (hair defaults to spiky;
+`eyeColor`, `shadowColor`, `shadowGlow`, `opacity` default 0.92). Its face options: neutral (round eyes), angry (slanted), happy (arcs),
+sad, surprised; `shadowMouth:true` adds a jagged glowing mouth. `"kind":"spider"` is a blocky shadow spider (8 walking legs, red eyes;
+poses like a dog: pos/rot/walkTo/faceTo/scale/scaleTo, anim lookAround; set `shadowColor`, `eyeColor`, `opacity:1` for a real small
+spider, e.g. scale 0.16 on a table with `y`). Per shot, any shadow fades with `"fadeTo":0` (`fadeStart`, `fadeDur`) or starts at `"opacity"`.
+Put a shadow ~1.4 behind and 0.6 to the side of its owner so it peeks over the shoulder.
 **Dogs** can `hold` a prop in the mouth and `holdL` a prop on the collar.
 **Camera**: preset `{"on": actorId | "lantern:id" | "house:id", "shot": extreme|close|medium|full|wide,
 "angle": deg around the subject (0 = in front), "push": 1 (push in) / -1 (pull out), "orbit": deg,
