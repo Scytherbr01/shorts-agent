@@ -92,6 +92,14 @@ sad, surprised; `shadowMouth:true` adds a jagged glowing mouth. `"kind":"spider"
 poses like a dog: pos/rot/walkTo/faceTo/scale/scaleTo, anim lookAround; set `shadowColor`, `eyeColor`, `opacity:1` for a real small
 spider, e.g. scale 0.16 on a table with `y`). Per shot, any shadow fades with `"fadeTo":0` (`fadeStart`, `fadeDur`) or starts at `"opacity"`.
 Put a shadow ~1.4 behind and 0.6 to the side of its owner so it peeks over the shoulder.
+**Weather** (per shot): `"weather":"rain"|"snow"|"storm"` follows the camera and turns a day sky gray/snowy/stormy (storm adds
+lightning flashes; or set `"flash":[sec,...]`). For local weather give a list: `[{"type":"rain","center":[x,z],"spread":[sx,sz],"top":11,"n":800}]`
+(e.g. rain on the north side, snow on the south). `"sky":"gray|snowy|storm|clear"` overrides; `"snowCover":true` whitens the ground.
+**Bedroom**: `"set":"bedroom"` is the kitchen room without the table (props need `"interior":true`). Props `bed` (color), `clock`
+(alarm clock, `"ring":true` shakes it), `fridge`, `cloud` (color), `rainbow` (r; put it far behind, e.g. pos [0,0,-14], r 11).
+Anim `lie` lays a person on their back (use `y` ~0.62 on a bed at the same x, feet toward +z, standing pos ~1.7 in front of the bed
+centre); film them from above the pillow, e.g. cam pos [bx,4.6,bz+2] look [bx,0.8,bz-0.4]. Kitchen/bedroom window colour follows
+time and sky (or `"window":"#hex"`).
 **Dogs** can `hold` a prop in the mouth and `holdL` a prop on the collar.
 **Camera**: preset `{"on": actorId | "lantern:id" | "house:id", "shot": extreme|close|medium|full|wide,
 "angle": deg around the subject (0 = in front), "push": 1 (push in) / -1 (pull out), "orbit": deg,

@@ -10,6 +10,8 @@ const houses = {};          // id -> house
 const crowdPool = [];
 let curShot = -1, worldRoot, kitchenRoot, propRoot, skyTex = {};
 let rnd = mulberry(7);
+const INSIDE = s => s.set === 'kitchen' || s.set === 'bedroom';
+let kwinM, tableG, snowCover, rainMesh, snowMesh, flashLevel = 0;
 
 // ---------- utils ----------
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -254,7 +256,7 @@ function poseSpider(a, spec, tt, dur, t, s) {
   if (spec.faceTo) yaw = lookYaw(pos, spec.faceTo === 'cam' ? [camera.position.x, camera.position.z] : spec.faceTo);
   let walking = 0;
   if (spec.walkTo) { const k = Math.min(1, tt / (spec.walkDur || dur)); if (k < 1) { yaw = lookYaw(pos, spec.walkTo); walking = 1; } pos = [lerp(pos[0], spec.walkTo[0], k), lerp(pos[1], spec.walkTo[1], k)]; }
-  const off = s.set === 'kitchen' ? 300 : 0;
+  const off = INSIDE(s) ? 300 : 0;
   a.root.position.set(pos[0] + off, spec.y || 0, pos[1]); a.root.rotation.y = yaw;
   const sp = walking ? 14 : 3, amp = walking ? 0.35 : 0.06;
   a.legs.forEach(L => { L.p.rotation.x = Math.sin(t * sp + L.i * 1.6 + (L.side > 0 ? Math.PI : 0)) * amp; });
@@ -343,6 +345,20 @@ function makeProp(p) {
     const f1 = box(0.07, 0.07, 1.1, fm, 0, 0.75, 0, g); const f2 = box(0.07, 0.5, 0.07, fm, 0, 0.6, -0.2, g); box(0.07, 0.5, 0.07, fm, 0, 0.75, 0.5, g);
     box(0.24, 0.07, 0.3, mat('#333'), 0, 0.98, -0.25, g); box(0.6, 0.06, 0.06, mat('#333'), 0, 1.02, 0.5, g); }
   else if (t === 'door') { box(1.7, 3.0, 0.12, mat('#6b4a2a'), 0, 1.5, 0, g); box(1.3, 2.7, 0.14, new THREE.MeshBasicMaterial({ color: 0x14110e }), 0, 1.35, 0.01, g); }
+  else if (t === 'rainbow') { const R = p.r || 8, cs = ['#e8413b', '#f28c2a', '#f5d63a', '#4cbf4f', '#3b8be0', '#7b4fc9'];
+    cs.forEach((c, i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(R - i * 0.42, 0.22, 6, 64, Math.PI), new THREE.MeshBasicMaterial({ color: col(c), transparent: true, opacity: p.opacity ?? 0.85, fog: false })); g.add(m); }); }
+  else if (t === 'cloud') { const cm = mat(p.color || '#f4f6fa'); const r = mulberry(p.seed || 5);
+    for (let i = 0; i < 7; i++) { const s = 0.9 + r() * 0.9; const b = box(s * 1.3, s, s, cm, (i - 3) * 0.75, (r() - 0.3) * 0.5 + (i % 2) * 0.35, (r() - 0.5) * 0.6, g); b.castShadow = false; } }
+  else if (t === 'bed') { const wd = mat('#7a4f2c', { map: plankTex('#7a4f2c') });
+    box(1.9, 0.5, 3.4, wd, 0, 0.25, 0, g); box(1.9, 1.3, 0.2, wd, 0, 0.65, -1.7, g); box(1.8, 0.25, 3.2, mat('#f2eee6'), 0, 0.62, 0, g);
+    box(1.84, 0.12, 2.1, mat(p.color || '#4a7fd0'), 0, 0.78, 0.55, g); box(1.1, 0.22, 0.6, mat('#ffffff'), 0, 0.84, -1.25, g); }
+  else if (t === 'clock') { const cm = mat(p.color || '#e23b3b');
+    box(0.5, 0.5, 0.22, cm, 0, 0.32, 0, g); box(0.36, 0.36, 0.02, mat('#fbf6e6'), 0, 0.32, 0.12, g);
+    box(0.03, 0.13, 0.02, mat('#222'), 0, 0.37, 0.135, g); box(0.1, 0.03, 0.02, mat('#222'), 0.04, 0.32, 0.135, g);
+    for (const sx of [-1, 1]) { box(0.2, 0.12, 0.2, mat('#e8c140'), sx * 0.17, 0.62, 0, g); box(0.06, 0.08, 0.06, cm, sx * 0.18, 0.04, 0, g); }
+    if (p.ring) g.userData.ring = true; }
+  else if (t === 'fridge') { box(1.3, 3.0, 1.1, mat('#eef2f5'), 0, 1.5, 0, g); box(1.32, 0.04, 1.12, mat('#b8c0c8'), 0, 2.0, 0, g);
+    box(0.08, 0.6, 0.08, mat('#8a939e'), 0.5, 2.5, 0.58, g); box(0.08, 0.8, 0.08, mat('#8a939e'), 0.5, 1.3, 0.58, g); }
   else if (t === 'sign') { box(1.8, 0.7, 0.1, mat(p.color || '#6b4a2a'), 0, 0, 0, g); }
   else box(0.5, 0.5, 0.5, mat(p.color || '#999'), 0, 0.25, 0, g);
   if (p.pos) g.position.set(...p.pos);
@@ -430,6 +446,8 @@ function buildWorld(wspec) {
     h = Object.assign({ color: palette[i % palette.length], roof: roofs[i % roofs.length] }, h);
     const H = makeHouse(h); H.group.userData.bld = true; worldRoot.add(H.group); houses[h.id || ('h' + i)] = H;
   });
+  snowCover = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshLambertMaterial({ color: 0xf4f8ff }));
+  snowCover.rotation.x = -Math.PI / 2; snowCover.position.y = 0.07; snowCover.receiveShadow = true; snowCover.visible = false; worldRoot.add(snowCover);
   for (const t of (wspec.trees || [])) addTree(worldRoot, t[0], t[1], t[2] || 1);
   for (const L of (wspec.lines || [])) lines[L.id || 'line'] = makeLine(L);
   for (const p of (wspec.props || [])) { const g = makeProp(p); worldRoot.add(g); if (g.userData.lantern) houses[p.id || ('p' + Math.random())] = { id: p.id, lantern: g.userData.lantern, wins: [], spec: {} }; }
@@ -450,12 +468,13 @@ function buildWorld(wspec) {
   const wallM = mat('#e6d3b3');
   box(12, 6, 0.3, wallM, 0, 3, -5, kitchenRoot); box(0.3, 6, 10, wallM, -6, 3, 0, kitchenRoot); box(0.3, 6, 10, wallM, 6, 3, 0, kitchenRoot);
   box(12, 0.8, 0.35, mat('#8a5a2b'), 0, 0.4, -4.9, kitchenRoot);
-  const kwin = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.8, 0.1), new THREE.MeshBasicMaterial({ color: 0x1b2a55 })); kwin.position.set(-2.5, 3.3, -4.8); kitchenRoot.add(kwin);
+  kwinM = new THREE.MeshBasicMaterial({ color: 0x1b2a55 }); const kwin = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.8, 0.1), kwinM); kwin.position.set(-2.5, 3.3, -4.8); kitchenRoot.add(kwin);
   box(2.5, 0.2, 0.3, mat('#6b4a2a'), -2.5, 2.3, -4.7, kitchenRoot);
   box(3, 2.2, 1, mat('#7b5233', { map: plankTex('#7b5233') }), 3.2, 1.1, -4.3, kitchenRoot); box(3, 1.4, 0.8, mat('#7b5233'), 3.2, 4.0, -4.4, kitchenRoot);
-  box(3.4, 0.2, 2, mat('#a0703d', { map: plankTex('#a0703d') }), 0, 1.5, 0, kitchenRoot);
-  for (const [x, z] of [[-1.5, -0.8], [1.5, -0.8], [-1.5, 0.8], [1.5, 0.8]]) box(0.18, 1.4, 0.18, mat('#6b4a2a'), x, 0.7, z, kitchenRoot);
-  const plate = makeProp({ type: 'plate' }); plate.position.set(0.3, 1.63, 0); kitchenRoot.add(plate);
+  tableG = new THREE.Group(); kitchenRoot.add(tableG);
+  box(3.4, 0.2, 2, mat('#a0703d', { map: plankTex('#a0703d') }), 0, 1.5, 0, tableG);
+  for (const [x, z] of [[-1.5, -0.8], [1.5, -0.8], [-1.5, 0.8], [1.5, 0.8]]) box(0.18, 1.4, 0.18, mat('#6b4a2a'), x, 0.7, z, tableG);
+  const plate = makeProp({ type: 'plate' }); plate.position.set(0.3, 1.63, 0); tableG.add(plate);
   const lampG = new THREE.Group(); lampG.position.set(0, 5.0, 0); kitchenRoot.add(lampG);
   box(0.05, 1.0, 0.05, mat('#222'), 0, 0.5, 0, lampG); const lampM = new THREE.MeshBasicMaterial({ color: 0xffe0a0 }); const lb = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.35, 0.6), lampM); lampG.add(lb);
   const kl = new THREE.PointLight(0xffc98a, 30, 14, 1.6); kl.position.set(0, 4.2, 0); kitchenRoot.add(kl);
@@ -475,6 +494,24 @@ function applyTime(tod) {
   sun.intensity = night ? 0.7 : dawn ? 1.6 : 2.3;
   sun.userData.off = night ? new THREE.Vector3(-8, 14, 6) : dawn ? new THREE.Vector3(-18, 8, 10) : new THREE.Vector3(10, 18, 8);
   for (const k in houses) { const H = houses[k]; if (H.lantern) H.lantern.night = night || dusk; if (H.winM) H.winM.color.setHex(night ? 0xffc870 : dusk ? 0xffd9a0 : 0x9fc4e0); }
+}
+
+// per shot "sky": "gray"|"snowy"|"clear" (rain/storm/snow weather turns the day sky gray automatically), "snowCover": true
+function applySky(s) {
+  const tod = s.time || story.time || 'day', night = tod === 'night';
+  const types = wxSpecs(s).filter(w => !w.center).map(w => w.type);
+  let sky = s.sky || (types.includes('snow') ? 'snowy' : (types.includes('rain') || types.includes('storm')) ? 'gray' : 'clear');
+  if (types.includes('storm') && !s.sky) sky = 'storm';
+  if (!night && sky !== 'clear') {
+    scene.background = skyTex[sky]; const fc = sky === 'snowy' ? 0xdde3ea : sky === 'storm' ? 0x4a525e : 0x8a949f;
+    scene.fog.color.setHex(fc); scene.fog.near = 14; scene.fog.far = 75;
+    sun.intensity = sky === 'snowy' ? 1.0 : 0.6; hemi.color.setHex(0xdfe6ee); hemi.intensity = sky === 'storm' ? 1.1 : 1.45;
+  }
+  if (night && sky === 'storm') { scene.background = skyTex.night; }
+  snowCover.visible = !!s.snowCover;
+  tableG.visible = s.set !== 'bedroom';
+  const winC = night ? 0x1b2a55 : sky === 'snowy' ? 0xe8eef6 : sky === 'storm' ? 0x3a4250 : sky === 'gray' ? 0x8a949f : tod === 'dawn' ? 0xf0b890 : tod === 'dusk' ? 0x8a5a8a : 0x9fd0f5;
+  kwinM.color.setHex(s.window ? col(s.window).getHex() : winC);
 }
 
 // ---------- shots ----------
@@ -501,6 +538,7 @@ function setupShot(s) {
   for (const a of crowdPool) a.root.visible = false;
   while (propRoot.children.length) propRoot.remove(propRoot.children[0]);
   applyTime(s.time || story.time || 'day');
+  applySky(s);
   for (const c of worldRoot.children) if (c.userData.bld) c.visible = !s.hideWorld;
   s._actors = [];
   for (const spec of (s.actors || [])) {
@@ -547,13 +585,42 @@ function updateMovingProps(s, tt) {
     g.position.lerpVectors(m.from, m.to, p.ease === false ? k : ease(k));
     if (p.hop) g.position.y += Math.abs(Math.sin(k * Math.PI * (p.hops || 2))) * p.hop * (1 - k * 0.6);
     if (p.spin) g.rotation.x = k * (p.spin === true ? 12 : p.spin); }
+  for (const g of propRoot.children) if (g.userData.ring) { g.children.forEach(c => { c.position.x += 0; }); g.rotation.z = Math.sin(tt * 70) * 0.14; g.position.y = (g.userData.baseY ??= g.position.y) + Math.abs(Math.sin(tt * 35)) * 0.05; }
+}
+// ---------- weather: per shot "weather": "rain"|"snow"|"storm" (follows camera) or [{type, center:[x,z], spread:[sx,sz], top, n}] ----------
+function wxSpecs(s) { const w = s.weather; if (!w) return []; return (Array.isArray(w) ? w : [w]).map(x => typeof x === 'string' ? { type: x } : x); }
+function hash01(i, k) { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); }
+const _m4 = new THREE.Matrix4();
+function updateWeather(s, tt, t) {
+  let nr = 0, ns = 0; const off = INSIDE(s) ? 300 : 0;
+  for (const w of wxSpecs(s)) {
+    const snow = w.type === 'snow'; const mesh = snow ? snowMesh : rainMesh;
+    let cx, cz;
+    if (w.center) { cx = w.center[0] + off; cz = w.center[1]; }
+    else { const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize(); cx = camera.position.x + d.x * 6; cz = camera.position.z + d.z * 6; }
+    const sp = w.spread || [9, 9], top = w.top || 11, n = Math.min(w.n || (snow ? 700 : 1100), 2000);
+    const speed = snow ? 1.4 : 15;
+    for (let i = 0; i < n; i++) {
+      const idx = snow ? ns++ : nr++; if (idx >= 2000) break;
+      let x = cx + (hash01(i, 1) - 0.5) * 2 * sp[0], z = cz + (hash01(i, 2) - 0.5) * 2 * sp[1];
+      const y = top - ((t * speed * (0.8 + hash01(i, 4) * 0.4) + hash01(i, 3) * top) % top);
+      if (snow) { x += Math.sin(t * 1.3 + i) * 0.3; z += Math.cos(t * 1.1 + i * 0.7) * 0.3; }
+      _m4.makeTranslation(x, y, z); if (w.type === 'storm') _m4.multiply(new THREE.Matrix4().makeRotationZ(0.25));
+      mesh.setMatrixAt(idx, _m4);
+    }
+  }
+  rainMesh.count = Math.min(nr, 2000); snowMesh.count = Math.min(ns, 2000);
+  rainMesh.instanceMatrix.needsUpdate = true; snowMesh.instanceMatrix.needsUpdate = true;
+  // lightning: storms flash automatically, or per shot "flash":[sec,...]
+  const fl = s.flash || (wxSpecs(s).some(w => w.type === 'storm') ? [0.4, 2.6, 4.8] : []);
+  flashLevel = 0; for (const f of fl) { const d = tt - f; if (d >= 0 && d < 0.45) flashLevel = Math.max(flashLevel, d < 0.08 ? 1 : d < 0.16 ? 0.3 : d < 0.24 ? 0.8 : (0.45 - d) / 0.21 * 0.5); }
 }
 function lookYaw(from, to) { return Math.atan2(to[0] - from[0], to[1] - from[1]); }
 function poseHuman(a, spec, tt, dur, t, s) {
   const anim = spec.anim || 'idle';
   let pos = [spec.pos[0], spec.pos[1]];
   let yaw = (spec.rot || 0) * D2R;
-  const camXZ = [camera.position.x - (s.set === 'kitchen' ? 300 : 0), camera.position.z];
+  const camXZ = [camera.position.x - (INSIDE(s) ? 300 : 0), camera.position.z];
   if (spec.faceTo) yaw = spec.faceTo === 'cam' ? lookYaw(pos, camXZ) : lookYaw(pos, spec.faceTo);
   let walking = 0;
   if (spec.walkTo) {
@@ -564,7 +631,7 @@ function poseHuman(a, spec, tt, dur, t, s) {
     else if (spec.faceTo === undefined && spec.endRot != null) yaw = spec.endRot * D2R;
     pos = np;
   }
-  const off = s.set === 'kitchen' ? 300 : 0;
+  const off = INSIDE(s) ? 300 : 0;
   a.root.position.set(pos[0] + off, spec.y || 0, pos[1]);
   a.root.rotation.y = yaw;
   const B = a.body, L = a.legs, A = a.arms, Hd = a.head;
@@ -601,6 +668,7 @@ function poseHuman(a, spec, tt, dur, t, s) {
     case 'hips': A[0].rotation.z = -0.7; A[1].rotation.z = 0.7; A[0].rotation.x = 0.3; A[1].rotation.x = 0.3; break;
     case 'think': A[1].rotation.x = -2.0; A[1].rotation.z = -0.4; Hd.rotation.z = 0.12; break;
     case 'lean': B.rotation.x = 0.18; break;
+    case 'lie': B.rotation.x = -Math.PI / 2; B.position.y = 0.35; A[0].rotation.z = -0.15; A[1].rotation.z = 0.15; break;
     case 'sit': L[0].rotation.x = -1.5; L[1].rotation.x = -1.5; B.position.y = -0.5; break;
   }
   // per-shot hair colour / size changes and anger steam
@@ -628,7 +696,7 @@ function poseDog(a, spec, tt, dur, t, s) {
   if (spec.faceTo) yaw = lookYaw(pos, spec.faceTo === 'cam' ? [camera.position.x, camera.position.z] : spec.faceTo);
   let walking = 0;
   if (spec.walkTo) { const k = Math.min(1, tt / (spec.walkDur || dur)); if (k < 1) { yaw = lookYaw(pos, spec.walkTo); walking = 1; } pos = [lerp(pos[0], spec.walkTo[0], k), lerp(pos[1], spec.walkTo[1], k)]; }
-  const off = s.set === 'kitchen' ? 300 : 0;
+  const off = INSIDE(s) ? 300 : 0;
   a.root.position.set(pos[0] + off, spec.y || 0, pos[1]); a.root.rotation.y = yaw;
   a.tail.rotation.y = Math.sin(t * (spec.anim === 'wag' ? 18 : 6)) * 0.6;
   a.legs.forEach((l, i) => l.rotation.x = walking ? Math.sin(tt * 12 + (i % 2) * Math.PI) * 0.6 : 0);
@@ -641,7 +709,7 @@ let wordIdx = 0;
 function isSpeaking(t) { for (const w of words) { if (t >= w.s && t <= w.e) return true; if (w.s > t) break; } return false; }
 
 function subjectPos(ref, s) {
-  if (Array.isArray(ref)) return new THREE.Vector3(ref[0] + (s.set === 'kitchen' ? 300 : 0), ref[1], ref[2]);
+  if (Array.isArray(ref)) return new THREE.Vector3(ref[0] + (INSIDE(s) ? 300 : 0), ref[1], ref[2]);
   if (typeof ref === 'string' && ref.startsWith('lantern:')) { const H = houses[ref.slice(8)]; const v = new THREE.Vector3(); H.lantern.group.getWorldPosition(v); return v; }
   if (typeof ref === 'string' && ref.startsWith('house:')) { const H = houses[ref.slice(6)]; const v = new THREE.Vector3(); H.group.getWorldPosition(v); v.y = 2.6; const f = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), H.group.rotation.y); v.addScaledVector(f, 0.5); return v; }
   const a = actors[ref]; const v = a.root.position.clone(); v.y += (a.kind === 'dog' ? 0.8 : a.kind === 'spider' ? 1.0 : 2.35) * a.spec.scale; return v;
@@ -657,7 +725,7 @@ function placeCamera(s, tt) {
   const k = ease(tt / Math.max(0.01, s.dur));
   let pos, look;
   if (c.pos) {
-    const off = s.set === 'kitchen' ? new THREE.Vector3(300, 0, 0) : new THREE.Vector3();
+    const off = INSIDE(s) ? new THREE.Vector3(300, 0, 0) : new THREE.Vector3();
     const p0 = new THREE.Vector3(...c.pos).add(off), p1 = c.to ? new THREE.Vector3(...c.to).add(off) : p0;
     pos = p0.lerp(p1, k);
     const l0 = c.look ? (typeof c.look === 'string' ? subjectPos(c.look, s) : new THREE.Vector3(...c.look).add(off)) : new THREE.Vector3(0, 2, 0);
@@ -742,19 +810,22 @@ function renderAt(t, opts = {}) {
   updateLanterns(s, tt, t);
   updateLines(s, tt, t);
   updateMovingProps(s, tt);
+  updateWeather(s, tt, t);
+  const hemi0 = hemi.intensity; hemi.intensity = hemi0 + flashLevel * 3;
   for (const k of s._coins) {
     const a = tt - k.ts; if (a < 0) { k.c.visible = false; continue; } k.c.visible = true;
     const on = k.rs.on; let tx, tz, hy;
     if (typeof on === 'string' && actors[on]) { const v = subjectPos(on, s); tx = v.x; tz = v.z; hy = v.y + 0.45 * actors[on].spec.scale; }
-    else { const off = s.set === 'kitchen' ? 300 : 0; tx = on[0] + off; tz = on[1]; hy = on[2] || 0.05; }
+    else { const off = INSIDE(s) ? 300 : 0; tx = on[0] + off; tz = on[1]; hy = on[2] || 0.05; }
     const G = 25, H0 = 9, tf = Math.sqrt(2 * (H0 - hy) / G);
     if (a < tf) { k.c.position.set(tx + k.ox, H0 - 0.5 * G * a * a, tz + k.oz); k.c.rotation.set(a * k.spin, k.ang, a * k.spin * 0.7); }
     else { const b = Math.min(1, (a - tf) / 0.45); const dx = Math.cos(k.ang) * (0.6 + Math.abs(k.ox) * 3), dz = Math.sin(k.ang) * (0.6 + Math.abs(k.oz) * 3);
       k.c.position.set(tx + k.ox + dx * b, lerp(hy, 0.04, b * b) + Math.sin(b * Math.PI) * 0.5, tz + k.oz + dz * b);
       k.c.rotation.set(b < 1 ? a * k.spin : Math.PI / 2, k.ang, 0); }
   }
-  renderer.render(scene, camera);
+  renderer.render(scene, camera); hemi.intensity = hemi0;
   octx.drawImage(renderer.domElement, 0, 0, W, H);
+  if (flashLevel > 0) { octx.fillStyle = `rgba(235,240,255,${flashLevel * 0.45})`; octx.fillRect(0, 0, W, H); }
   octx.drawImage(vignette, 0, 0);
   if (!opts.noCaption) drawCaption(t);
   const fadeIn = Math.min(1, t / 0.35), fadeOut = Math.min(1, (duration - t) / 0.6);
@@ -784,6 +855,12 @@ async function init(cfg) {
   skyTex.night = skyGradient('#070b1f', '#121a3e', '#24305e');
   skyTex.dawn = skyGradient('#6a7fc0', '#f0a77a', '#ffd9a8');
   skyTex.dusk = skyGradient('#2a2a66', '#a0507a', '#f59a6a');
+  skyTex.gray = skyGradient('#59626e', '#858f9a', '#aeb6bf');
+  skyTex.snowy = skyGradient('#9aa6b4', '#c4cdd6', '#e6ebf0');
+  skyTex.storm = skyGradient('#22262e', '#3a414c', '#596270');
+  rainMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.035, 0.6, 0.035), new THREE.MeshBasicMaterial({ color: 0xb8d0f0, transparent: true, opacity: 0.6 }), 2000);
+  snowMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.11, 0.11, 0.11), new THREE.MeshBasicMaterial({ color: 0xffffff }), 2000);
+  for (const m of [rainMesh, snowMesh]) { m.count = 0; m.frustumCulled = false; scene.add(m); }
   buildWorld(story.world || {});
   const r = mulberry(21);
   const shirts = ['#d94a4a', '#3b8be0', '#46a35b', '#e0a63b', '#8e5bd0', '#e07a3b', '#2fb0a8', '#d05b9a', '#6b7a8f', '#c9c13b'];
