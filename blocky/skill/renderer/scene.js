@@ -86,10 +86,41 @@ function skyGradient(top, mid, bot) {
   const t = canvasTex(4, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, top); gr.addColorStop(0.55, mid); gr.addColorStop(1, bot); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
   t.magFilter = THREE.LinearFilter; return t;
 }
-let glowTex;
+let glowTex, glowTexW;
 function makeGlow() {
   glowTex = canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,220,140,1)'); gr.addColorStop(0.25, 'rgba(255,190,90,.55)'); gr.addColorStop(1, 'rgba(255,160,60,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
   glowTex.magFilter = THREE.LinearFilter;
+  glowTexW = canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  glowTexW.magFilter = THREE.LinearFilter;
+}
+// ---------- memory jars / orbs: glowing glass jars (color, glow 0..1, glowTo, glowStart, glowDur, pulse) ----------
+let JARS = [];
+const JAR_COLS = ['#7fd6ff', '#ffd36b', '#ff8fc8', '#9dff8a', '#c49bff', '#ffb070'];
+function makeJarInto(g, p, x = 0, y = 0, z = 0) {
+  const j = new THREE.Group(); j.position.set(x, y, z); g.add(j);
+  const c = col(p.color || '#7fd6ff');
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.36, 12), new THREE.MeshLambertMaterial({ color: 0xdde8f0, transparent: true, opacity: 0.32, depthWrite: false }));
+  glass.position.y = 0.18; j.add(glass);
+  box(0.36, 0.07, 0.36, mat(p.lid || '#b08a3a'), 0, 0.39, 0, j);
+  if (p.label) { box(0.22, 0.13, 0.02, mat('#fbf6e6'), 0, 0.24, 0.165, j); box(0.15, 0.025, 0.022, mat('#c0392b'), 0, 0.25, 0.167, j); }
+  const coreM = new THREE.MeshBasicMaterial({ color: c.clone() });
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), coreM); core.position.y = 0.17; j.add(core);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexW, color: c.clone(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+  sp.scale.set(0.9, 0.9, 1); sp.position.y = 0.18; j.add(sp);
+  const rec = { g: j, core, coreM, sp, c, p, seed: Math.random() * 6 }; JARS.push(rec); setJar(rec, p.glow ?? 1);
+  return j;
+}
+function setJar(J, k) {
+  k = Math.max(0, Math.min(1, k)); const d = new THREE.Color(0x2a2e36);
+  J.coreM.color.copy(d).lerp(J.c, k); J.core.scale.setScalar(0.35 + 0.65 * k);
+  J.sp.material.opacity = k * 0.95; J.sp.visible = k > 0.02;
+}
+function updateJars(tt) {
+  JARS = JARS.filter(J => { let o = J.g; while (o.parent) o = o.parent; return o.isScene; });
+  for (const J of JARS) { const p = J.p; let k = p.glow ?? 1;
+    if (p.glowTo !== undefined) { const u = Math.max(0, Math.min(1, (tt - (p.glowStart || 0)) / (p.glowDur || 1.2))); k = k + (p.glowTo - k) * u; }
+    if (p.pulse) k *= 0.75 + 0.25 * Math.sin(tt * 4 + J.seed);
+    setJar(J, k); J.core.rotation.y = tt * 1.5; }
 }
 
 // ---------- faces ----------
@@ -359,6 +390,19 @@ function makeProp(p) {
     if (p.ring) g.userData.ring = true; }
   else if (t === 'fridge') { box(1.3, 3.0, 1.1, mat('#eef2f5'), 0, 1.5, 0, g); box(1.32, 0.04, 1.12, mat('#b8c0c8'), 0, 2.0, 0, g);
     box(0.08, 0.6, 0.08, mat('#8a939e'), 0.5, 2.5, 0.58, g); box(0.08, 0.8, 0.08, mat('#8a939e'), 0.5, 1.3, 0.58, g); }
+  else if (t === 'jar') { makeJarInto(g, p); g.userData.upright = true; }
+  else if (t === 'orb') { const c = col(p.color || '#7fd6ff'); const m = new THREE.Mesh(new THREE.SphereGeometry(p.r || 0.14, 12, 8), new THREE.MeshBasicMaterial({ color: c }));
+    g.add(m); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexW, color: c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); sp.scale.set(1.2, 1.2, 1); g.add(sp); }
+  else if (t === 'shelf') { const wd = mat('#6b4a2a', { map: plankTex('#6b4a2a') }); const W = p.w || 3.2, n = p.per || 5, rows = p.rows || 3;
+    box(W, 0.12, 0.7, wd, 0, 0.06, 0, g); box(0.12, rows * 0.9 + 0.3, 0.7, wd, -W / 2, (rows * 0.9 + 0.3) / 2, 0, g); box(0.12, rows * 0.9 + 0.3, 0.7, wd, W / 2, (rows * 0.9 + 0.3) / 2, 0, g);
+    box(W, rows * 0.9 + 0.3, 0.06, mat('#4a3320'), 0, (rows * 0.9 + 0.3) / 2, -0.33, g);
+    const r = mulberry(p.seed || 7); const gaps = new Set(p.gaps || []);
+    for (let row = 0; row < rows; row++) { const y = 0.3 + row * 0.9; box(W, 0.08, 0.7, wd, 0, y - 0.04, 0, g);
+      for (let i = 0; i < n; i++) { const idx = row * n + i; if (gaps.has(idx)) continue; const cc = (p.colors || JAR_COLS)[Math.floor(r() * (p.colors || JAR_COLS).length)];
+        makeJarInto(g, { color: cc, glow: p.glow ?? 1, pulse: p.pulse, glowTo: p.glowTo, glowStart: p.glowStart, glowDur: p.glowDur }, -W / 2 + (i + 0.5) * W / n, y, 0.05); } }
+    if (p.top !== false) box(W + 0.2, 0.12, 0.8, wd, 0, rows * 0.9 + 0.3, 0, g); }
+  else if (t === 'counter') { box(p.w || 3, 1.1, 0.9, mat(p.color || '#7a4f2c', { map: plankTex(p.color || '#7a4f2c') }), 0, 0.55, 0, g); box((p.w || 3) + 0.2, 0.1, 1.0, mat('#5a3a20'), 0, 1.13, 0, g); }
+  else if (t === 'photo') { box(0.5, 0.6, 0.05, mat('#6b4a2a'), 0, 0.3, 0, g); box(0.4, 0.5, 0.06, mat(p.color || '#cfe3f2'), 0, 0.3, 0.01, g); box(0.12, 0.2, 0.07, mat('#d94a4a'), -0.08, 0.22, 0.01, g); box(0.1, 0.16, 0.07, mat('#2fb0a8'), 0.08, 0.2, 0.01, g); }
   else if (t === 'sign') { box(1.8, 0.7, 0.1, mat(p.color || '#6b4a2a'), 0, 0, 0, g); }
   else box(0.5, 0.5, 0.5, mat(p.color || '#999'), 0, 0.25, 0, g);
   if (p.pos) g.position.set(...p.pos);
@@ -551,7 +595,7 @@ function setupShot(s) {
       if (spec.holdL) { const p = makeProp(typeof spec.holdL === 'string' ? { type: spec.holdL } : spec.holdL); p.position.set(0, 0.7, 0.52); p.rotation.x = 1.3; a.body.add(p); a.props.holdL = p; }
       continue;
     }
-    if (spec.hold) { const p = makeProp(typeof spec.hold === 'string' ? { type: spec.hold } : spec.hold); p.position.set(0, -0.95, 0.28); a.arms[1].add(p); a.props.hold = p; }
+    if (spec.hold) { const p = makeProp(typeof spec.hold === 'string' ? { type: spec.hold } : spec.hold); p.position.set(0, -0.95, 0.28); if (p.userData.upright) { p.rotation.x = 1.1; p.position.set(0, -0.85, 0.2); } a.arms[1].add(p); a.props.hold = p; }
     if (spec.holdL) { const p = makeProp(typeof spec.holdL === 'string' ? { type: spec.holdL } : spec.holdL); p.position.set(0, -0.95, 0.28); a.arms[0].add(p); a.props.holdL = p; }
     if (spec.crumbs) { const p = makeProp({ type: 'crumbs' }); p.position.set(0, 0.45, 0.27); a.torso.add(p); a.props.crumbs = p; }
   }
@@ -809,7 +853,7 @@ function renderAt(t, opts = {}) {
   }
   updateLanterns(s, tt, t);
   updateLines(s, tt, t);
-  updateMovingProps(s, tt);
+  updateMovingProps(s, tt); updateJars(tt);
   updateWeather(s, tt, t);
   const hemi0 = hemi.intensity; hemi.intensity = hemi0 + flashLevel * 3;
   for (const k of s._coins) {

@@ -100,6 +100,11 @@ lightning flashes; or set `"flash":[sec,...]`). For local weather give a list: `
 Anim `lie` lays a person on their back (use `y` ~0.62 on a bed at the same x, feet toward +z, standing pos ~1.7 in front of the bed
 centre); film them from above the pillow, e.g. cam pos [bx,4.6,bz+2] look [bx,0.8,bz-0.4]. Kitchen/bedroom window colour follows
 time and sky (or `"window":"#hex"`).
+**Memory jars / shop** (props): `jar` (glass jar with a glowing core; `color`, `glow` 0..1, `glowTo`+`glowStart`/`glowDur`
+to light up or dim, `pulse:true`, `label:true` adds a name tag; held jars stay upright), `orb` (glowing ball, `color`, `r`; give it
+`to` to float out of a head, ~y 2.6 for an adult at scale 1, into a jar), `shelf` (wooden shelf unit auto-filled with glowing jars:
+`w`, `rows`, `per`, `seed`, `colors`, `gaps:[idx]`, plus jar glow options), `counter` (shop counter, `w`, `color`, top at y 1.18),
+`photo` (framed picture). A shop interior = `"set":"bedroom"` with shelves at z -4.35 and on the side walls (x ±5.4, rot ±90).
 **Dogs** can `hold` a prop in the mouth and `holdL` a prop on the collar.
 **Camera**: preset `{"on": actorId | "lantern:id" | "house:id", "shot": extreme|close|medium|full|wide,
 "angle": deg around the subject (0 = in front), "push": 1 (push in) / -1 (pull out), "orbit": deg,
