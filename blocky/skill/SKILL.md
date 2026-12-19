@@ -105,6 +105,10 @@ to light up or dim, `pulse:true`, `label:true` adds a name tag; held jars stay u
 `to` to float out of a head, ~y 2.6 for an adult at scale 1, into a jar), `shelf` (wooden shelf unit auto-filled with glowing jars:
 `w`, `rows`, `per`, `seed`, `colors`, `gaps:[idx]`, plus jar glow options), `counter` (shop counter, `w`, `color`, top at y 1.18),
 `photo` (framed picture). A shop interior = `"set":"bedroom"` with shelves at z -4.35 and on the side walls (x ±5.4, rot ±90).
+**Giant wall** (prop): `bigwall` is a long stone wall along its local x (`w` default 60, `h` 10, `d` 1.4; `rot:90` runs it along z
+across the street at x=pos[0]). `hTo` grows/shrinks it over the shot (`growStart`, `growDur`); `crack:[x,y]` adds a glowing slit
+through it (`crackColor`, `crackGlow:false`). Never put the camera at the wall's x inside its length (you see through it); for a
+split-screen of both sides, shorten it (e.g. w 20) and film from past its end. Prop `bowl` (soup bowl, `color`, `soup`).
 **Dogs** can `hold` a prop in the mouth and `holdL` a prop on the collar.
 **Camera**: preset `{"on": actorId | "lantern:id" | "house:id", "shot": extreme|close|medium|full|wide,
 "angle": deg around the subject (0 = in front), "push": 1 (push in) / -1 (pull out), "orbit": deg,

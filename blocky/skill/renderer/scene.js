@@ -404,6 +404,17 @@ function makeProp(p) {
   else if (t === 'counter') { box(p.w || 3, 1.1, 0.9, mat(p.color || '#7a4f2c', { map: plankTex(p.color || '#7a4f2c') }), 0, 0.55, 0, g); box((p.w || 3) + 0.2, 0.1, 1.0, mat('#5a3a20'), 0, 1.13, 0, g); }
   else if (t === 'photo') { box(0.5, 0.6, 0.05, mat('#6b4a2a'), 0, 0.3, 0, g); box(0.4, 0.5, 0.06, mat(p.color || '#cfe3f2'), 0, 0.3, 0.01, g); box(0.12, 0.2, 0.07, mat('#d94a4a'), -0.08, 0.22, 0.01, g); box(0.1, 0.16, 0.07, mat('#2fb0a8'), 0.08, 0.2, 0.01, g); }
   else if (t === 'sign') { box(1.8, 0.7, 0.1, mat(p.color || '#6b4a2a'), 0, 0, 0, g); }
+  else if (t === 'bowl') { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.2, 0.2, 14), mat(p.color || '#d9d2c4')); b.position.y = 0.1; b.castShadow = true; g.add(b);
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.02, 14), mat(p.soup || '#c9a35a')); s.position.y = 0.18; g.add(s); }
+  else if (t === 'bigwall') { // giant stone wall along local x: w long, h tall (hTo grows/shrinks it), crack:[x,y] glowing slit through it
+    const W = p.w || 60, H = p.h || 10, Dp = p.d || 1.4; const body = new THREE.Group(); g.add(body);
+    const tex = brickTex(p.color || '#9a948c'); tex.repeat.set(W / 4, H / 2.2);
+    const wm = new THREE.MeshLambertMaterial({ map: tex }); const wb = box(W, 1, Dp, wm, 0, 0.5, 0, body);
+    const cap = box(W, 0.3, Dp + 0.3, mat('#6f6a63'), 0, 1, 0, g); body.scale.y = H;
+    g.userData.wall = { body, cap, H, spec: p }; cap.position.y = H + 0.15;
+    if (p.crack) { const [cx, cy] = p.crack; const cm = new THREE.MeshBasicMaterial({ color: col(p.crackColor || '#ffe7a0') });
+      for (let i = 0; i < 4; i++) box(0.1, 0.24, Dp + 0.06, cm, cx + (i % 2 ? 0.05 : -0.04), cy - 0.36 + i * 0.22, 0, g);
+      if (p.crackGlow !== false) for (const sz of [-1, 1]) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexW, color: col(p.crackColor || '#ffe7a0'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.8 })); sp.scale.set(1.3, 1.6, 1); sp.position.set(cx, cy, sz * (Dp / 2 + 0.1)); g.add(sp); } } }
   else box(0.5, 0.5, 0.5, mat(p.color || '#999'), 0, 0.25, 0, g);
   if (p.pos) g.position.set(...p.pos);
   if (p.rot) g.rotation.y = p.rot * D2R;
@@ -629,6 +640,9 @@ function updateMovingProps(s, tt) {
     g.position.lerpVectors(m.from, m.to, p.ease === false ? k : ease(k));
     if (p.hop) g.position.y += Math.abs(Math.sin(k * Math.PI * (p.hops || 2))) * p.hop * (1 - k * 0.6);
     if (p.spin) g.rotation.x = k * (p.spin === true ? 12 : p.spin); }
+  for (const g of propRoot.children) { const w = g.userData.wall; if (!w || w.spec.hTo === undefined) continue; const p = w.spec;
+    const k = Math.max(0, Math.min(1, (tt - (p.growStart || 0)) / (p.growDur || 1.2))); const h = w.H + (p.hTo - w.H) * ease(k);
+    w.body.scale.y = h; w.cap.position.y = h + 0.15; }
   for (const g of propRoot.children) if (g.userData.ring) { g.children.forEach(c => { c.position.x += 0; }); g.rotation.z = Math.sin(tt * 70) * 0.14; g.position.y = (g.userData.baseY ??= g.position.y) + Math.abs(Math.sin(tt * 35)) * 0.05; }
 }
 // ---------- weather: per shot "weather": "rain"|"snow"|"storm" (follows camera) or [{type, center:[x,z], spread:[sx,sz], top, n}] ----------
