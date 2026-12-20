@@ -109,6 +109,12 @@ to light up or dim, `pulse:true`, `label:true` adds a name tag; held jars stay u
 across the street at x=pos[0]). `hTo` grows/shrinks it over the shot (`growStart`, `growDur`); `crack:[x,y]` adds a glowing slit
 through it (`crackColor`, `crackGlow:false`). Never put the camera at the wall's x inside its length (you see through it); for a
 split-screen of both sides, shorten it (e.g. w 20) and film from past its end. Prop `bowl` (soup bowl, `color`, `soup`).
+**Moving houses** (per shot): `"houseMoves":{"houseId": {"pos":[x,z], "to":[x,z], "moveStart", "moveDur", "ease":false, "rot":deg,
+"rotTo":deg, "legs":true, "rumble":1, "door":"open"|"opening", "doorStart", "doorDur"}}` places a house anywhere for that shot (e.g. put
+the bakery next to someone's house, or a `sign:"PIG FARM"` house), slides it (`to`), stands it on 4 blocky legs that walk while it moves
+(`legs`), shakes it (`rumble`) and swings its front door open outward (dark doorway behind). North houses have rot 0, south 180; a house's
+origin is its front-centre, body extends 6 behind. Unlisted houses go back to their world spot. Example: `blocky/made/2026-12-20`.
+Props also: `pond` (round blue water, `r`), `drum` (`color`). Pink `kind:"dog"` (fur `#f4a6b8`) reads as a pig.
 **Dogs** can `hold` a prop in the mouth and `holdL` a prop on the collar.
 **Camera**: preset `{"on": actorId | "lantern:id" | "house:id", "shot": extreme|close|medium|full|wide,
 "angle": deg around the subject (0 = in front), "push": 1 (push in) / -1 (pull out), "orbit": deg,

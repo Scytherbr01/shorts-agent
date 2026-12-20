@@ -404,6 +404,12 @@ function makeProp(p) {
   else if (t === 'counter') { box(p.w || 3, 1.1, 0.9, mat(p.color || '#7a4f2c', { map: plankTex(p.color || '#7a4f2c') }), 0, 0.55, 0, g); box((p.w || 3) + 0.2, 0.1, 1.0, mat('#5a3a20'), 0, 1.13, 0, g); }
   else if (t === 'photo') { box(0.5, 0.6, 0.05, mat('#6b4a2a'), 0, 0.3, 0, g); box(0.4, 0.5, 0.06, mat(p.color || '#cfe3f2'), 0, 0.3, 0.01, g); box(0.12, 0.2, 0.07, mat('#d94a4a'), -0.08, 0.22, 0.01, g); box(0.1, 0.16, 0.07, mat('#2fb0a8'), 0.08, 0.2, 0.01, g); }
   else if (t === 'sign') { box(1.8, 0.7, 0.1, mat(p.color || '#6b4a2a'), 0, 0, 0, g); }
+  else if (t === 'pond') { const r = p.r || 4; const w = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.06, 28), new THREE.MeshLambertMaterial({ color: col(p.color || '#3f8fd8'), emissive: col('#123a66'), emissiveIntensity: 0.25 })); w.position.y = 0.06; w.receiveShadow = true; g.add(w);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.35, r + 0.35, 0.05, 28), mat('#5c9a46')); rim.position.y = 0.03; g.add(rim);
+    for (let i = 0; i < 5; i++) { const a = i * 1.3; box(0.6, 0.03, 0.4, mat('#a9d4f5'), Math.cos(a) * r * 0.5, 0.1, Math.sin(a) * r * 0.45, g); } }
+  else if (t === 'drum') { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.7, 14), mat(p.color || '#d94a4a')); c.position.y = 0.55; c.castShadow = true; g.add(c);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.04, 14), mat('#f4efe4')); top.position.y = 0.92; g.add(top);
+    for (const lx of [-0.25, 0.25]) box(0.06, 0.2, 0.06, mat('#888'), lx, 0.1, 0, g); }
   else if (t === 'bowl') { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.2, 0.2, 14), mat(p.color || '#d9d2c4')); b.position.y = 0.1; b.castShadow = true; g.add(b);
     const s = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.02, 14), mat(p.soup || '#c9a35a')); s.position.y = 0.18; g.add(s); }
   else if (t === 'bigwall') { // giant stone wall along local x: w long, h tall (hTo grows/shrinks it), crack:[x,y] glowing slit through it
@@ -457,9 +463,11 @@ function makeHouse(h) {
   const roof = new THREE.Mesh(rg, new THREE.MeshLambertMaterial({ color: col(roofC) })); roof.position.set(0, ht, -d - 0.3); roof.castShadow = true; g.add(roof);
   box(w + 0.2, 0.25, d + 0.2, mat('#4a4038'), 0, 0.12, -d / 2, g);
   const doorX = h.doorX ?? -1.2;
-  box(1.4, 2.4, 0.2, mat(h.doorColor || '#5a3a22', { map: plankTex(h.doorColor || '#5a3a22') }), doorX, 1.2, 0.02, g);
+  const doorM = box(1.4, 2.4, 0.2, mat(h.doorColor || '#5a3a22', { map: plankTex(h.doorColor || '#5a3a22') }), doorX, 1.2, 0.02, g);
   box(1.7, 0.18, 0.3, mat('#3a2e26'), doorX, 2.48, 0.05, g);
-  box(0.1, 0.1, 0.1, mat('#e0c050'), doorX + 0.45, 1.2, 0.15, g);
+  const knob = box(0.1, 0.1, 0.1, mat('#e0c050'), doorX + 0.45, 1.2, 0.15, g);
+  // dark doorway behind the door (seen when it swings open)
+  box(1.3, 2.3, 0.02, new THREE.MeshBasicMaterial({ color: 0x0a0806 }), doorX, 1.17, 0.012, g);
   const winM = new THREE.MeshBasicMaterial({ color: 0x9fc4e0 });
   const wins = [];
   for (const wx of (h.windows || [1.6])) {
@@ -485,8 +493,15 @@ function makeHouse(h) {
   if (h.counter) { box(3, 1.0, 0.9, mat('#8a5a2b', { map: plankTex('#8a5a2b') }), 1.6, 0.5, 0.9, g); const b = makeProp({ type: 'bread', n: 4 }); b.position.set(1.6, 1.12, 0.9); g.add(b); }
   const side = h.side || 'n';
   const z = h.z ?? (side === 'n' ? -7 : 7);
-  g.position.set(h.x || 0, 0, z); g.rotation.y = side === 'n' ? 0 : Math.PI;
-  return { id: h.id, spec: h, group: g, lantern, wins, winM, doorX };
+  // outer group carries position; body (g) can be lifted onto legs (per shot "houseMoves")
+  const outer = new THREE.Group(); outer.add(g);
+  const legs = [], legM = mat(h.legColor || '#3a2e26'), footM = mat(h.footColor || '#2a221c');
+  for (const [lx, lz] of [[-w / 2 + 1.1, -1.1], [w / 2 - 1.1, -1.1], [-w / 2 + 1.1, -d + 1.1], [w / 2 - 1.1, -d + 1.1]]) {
+    const L = new THREE.Group(); L.position.set(lx, 1.4, lz); box(0.7, 1.4, 0.7, legM, 0, -0.7, 0, L); box(1.0, 0.3, 1.3, footM, 0, -1.25, 0.25, L);
+    L.visible = false; outer.add(L); legs.push(L);
+  }
+  outer.position.set(h.x || 0, 0, z); outer.rotation.y = side === 'n' ? 0 : Math.PI;
+  return { id: h.id, spec: h, group: outer, body: g, legs, doorMesh: doorM, knob, base: { x: h.x || 0, z, rot: outer.rotation.y }, lantern, wins, winM, doorX };
 }
 function buildWorld(wspec) {
   worldRoot = new THREE.Group(); scene.add(worldRoot);
@@ -634,6 +649,34 @@ function setupShot(s) {
     if (p.to) g.userData.move = { from: g.position.clone(), to: new THREE.Vector3(...p.to).add(p.interior ? kitchenRoot.position : new THREE.Vector3()), spec: p }; }
 }
 // props with "to":[x,y,z] travel there over the shot ("moveDur", "moveStart"); "hop": bounce height, "hops": bounce count, "spin": roll
+// per shot "houseMoves": {houseId|'*': {pos:[x,z], to:[x,z], moveStart, moveDur, ease:false, rot:deg, rotTo:deg, legs:true, rumble:1, door:'open'|'opening'}}
+function updateHouses(s, tt, t) {
+  const M = s.houseMoves || {};
+  for (const k in houses) { const H = houses[k]; if (!H.base) continue; const m = M[k] || M['*']; const b = H.base;
+    let x = b.x, z = b.z, r = b.rot, legs = false, walking = false;
+    if (m) {
+      if (m.pos) { x = m.pos[0]; z = m.pos[1]; } if (m.rot !== undefined) r = m.rot * D2R;
+      const kk = Math.max(0, Math.min(1, (tt - (m.moveStart || 0)) / (m.moveDur || s.dur)));
+      if (m.to) { const e = m.ease === false ? kk : ease(kk); walking = kk > 0 && kk < 1; x = lerp(x, m.to[0], e); z = lerp(z, m.to[1], e); }
+      if (m.rotTo !== undefined) { r = lerp(r, m.rotTo * D2R, ease(kk)); walking = walking || (kk > 0 && kk < 1); }
+      legs = !!m.legs;
+    }
+    H.group.position.set(x, 0, z); H.group.rotation.y = r;
+    H.legs.forEach(L => { L.visible = legs; L.rotation.x = 0; });
+    H.body.position.set(0, legs ? 1.4 : 0, 0); H.body.rotation.set(0, 0, 0);
+    if (legs && walking) { const ph = t * 7 + k.length;
+      H.legs.forEach((L, i) => { L.rotation.x = Math.sin(ph + ((i === 1 || i === 2) ? Math.PI : 0)) * 0.5; });
+      H.body.position.y += Math.abs(Math.sin(ph)) * 0.18; H.body.rotation.z = Math.sin(ph) * 0.035; }
+    else if (!legs && walking) { H.body.rotation.z = Math.sin(t * 9 + k.length) * 0.012; }
+    if (m && m.rumble) { const a = m.rumble * 0.06; H.body.position.x += noise1(t * 31 + k.length * 7) * a; H.body.rotation.z += noise1(t * 23 + k.length) * a * 0.25; }
+    if (!H.door && H.doorMesh) { const pv = new THREE.Group(); pv.position.set(H.doorX - 0.7, 0, 0.12); H.body.add(pv);
+      H.body.remove(H.doorMesh); H.doorMesh.position.set(0.7, 1.2, -0.1); pv.add(H.doorMesh);
+      H.body.remove(H.knob); H.knob.position.set(1.15, 1.2, 0.03); pv.add(H.knob); H.door = H.doorMesh; H.door.userData.pivot = pv; }
+    if (H.door) {
+      const dm = m && m.door; const open = dm === 'open' ? 1 : dm === 'opening' ? ease(Math.max(0, Math.min(1, (tt - (m.doorStart || 0)) / (m.doorDur || 2.0)))) : 0;
+      H.door.userData.pivot.rotation.y = -open * 1.6; }
+  }
+}
 function updateMovingProps(s, tt) {
   for (const g of propRoot.children) { const m = g.userData.move; if (!m) continue; const p = m.spec;
     const k = Math.max(0, Math.min(1, (tt - (p.moveStart || 0)) / (p.moveDur || s.dur)));
@@ -867,7 +910,7 @@ function renderAt(t, opts = {}) {
   }
   updateLanterns(s, tt, t);
   updateLines(s, tt, t);
-  updateMovingProps(s, tt); updateJars(tt);
+  updateHouses(s, tt, t); updateMovingProps(s, tt); updateJars(tt);
   updateWeather(s, tt, t);
   const hemi0 = hemi.intensity; hemi.intensity = hemi0 + flashLevel * 3;
   for (const k of s._coins) {
