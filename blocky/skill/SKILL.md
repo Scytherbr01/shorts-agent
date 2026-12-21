@@ -115,6 +115,13 @@ the bakery next to someone's house, or a `sign:"PIG FARM"` house), slides it (`t
 (`legs`), shakes it (`rumble`) and swings its front door open outward (dark doorway behind). North houses have rot 0, south 180; a house's
 origin is its front-centre, body extends 6 behind. Unlisted houses go back to their world spot. Example: `blocky/made/2026-12-20`.
 Props also: `pond` (round blue water, `r`), `drum` (`color`). Pink `kind:"dog"` (fur `#f4a6b8`) reads as a pig.
+**Dancing** (anims): `dance` (disco point), `twist`, `robot` (stepwise poses), `flail` (wild), `spin` (whole body turns; `spinRate`
+default 7), `chicken` (flapping elbows). Crowds take them in `anims` and stay out of sync. Dog anim `wiggle` (dancing dog).
+**Clock tower**: world `"tower":[x,z,rotDeg]` (rot 90 turns the clock face toward +x, i.e. down the street from the west end). Its hands
+move per shot: `"clock":11.983` (hours, 11:59), `"clockTo":12` + `clockStart`/`clockDur`, or `"clockSpin":-1.6` (hours per second,
+negative = backwards). Close-up: cam pos [tx+9,11.5,tz] look [tx,11.5,tz] fov 40 (with rot 90). Prop `bell` (big brass bell hanging
+from a beam, bottom ~1.7 below pos y; `swing` 0..1 rocks it). Belfry = `"set":"bedroom"` with bell pos [0,3.3,-2.4] interior.
+Example: `blocky/made/2026-12-21`.
 **Dogs** can `hold` a prop in the mouth and `holdL` a prop on the collar.
 **Camera**: preset `{"on": actorId | "lantern:id" | "house:id", "shot": extreme|close|medium|full|wide,
 "angle": deg around the subject (0 = in front), "push": 1 (push in) / -1 (pull out), "orbit": deg,

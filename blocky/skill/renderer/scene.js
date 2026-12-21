@@ -12,6 +12,12 @@ let curShot = -1, worldRoot, kitchenRoot, propRoot, skyTex = {};
 let rnd = mulberry(7);
 const INSIDE = s => s.set === 'kitchen' || s.set === 'bedroom';
 let kwinM, tableG, snowCover, rainMesh, snowMesh, flashLevel = 0;
+let towerHands = null;
+function setTowerClock(h) { if (!towerHands) return; towerHands[0].rotation.z = -((h % 1) + 1) % 1 * Math.PI * 2; towerHands[1].rotation.z = -(((h % 12) + 12) % 12) / 12 * Math.PI * 2; }
+function updateTowerClock(s, tt) { if (!towerHands) return; let h = s.clock ?? 3;
+  if (s.clockTo != null) h = lerp(h, s.clockTo, ease(Math.max(0, Math.min(1, (tt - (s.clockStart || 0)) / (s.clockDur || 1)))));
+  if (s.clockSpin) h += Math.max(0, tt - (s.clockStart || 0)) * s.clockSpin;
+  setTowerClock(h); }
 
 // ---------- utils ----------
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -388,6 +394,12 @@ function makeProp(p) {
     box(0.03, 0.13, 0.02, mat('#222'), 0, 0.37, 0.135, g); box(0.1, 0.03, 0.02, mat('#222'), 0.04, 0.32, 0.135, g);
     for (const sx of [-1, 1]) { box(0.2, 0.12, 0.2, mat('#e8c140'), sx * 0.17, 0.62, 0, g); box(0.06, 0.08, 0.06, cm, sx * 0.18, 0.04, 0, g); }
     if (p.ring) g.userData.ring = true; }
+  else if (t === 'bell') { const bm = mat(p.color || '#d9a520', { emissive: col('#3a2600') }); const pv = new THREE.Group(); g.add(pv); pv.position.y = 0;
+    const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 1.1, 1.5, 12, 1, true), bm); cone.material.side = THREE.DoubleSide; cone.position.y = -0.95; pv.add(cone);
+    const top = new THREE.Mesh(new THREE.SphereGeometry(0.46, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), bm); top.position.y = -0.2; pv.add(top);
+    box(1.4, 0.18, 0.18, mat('#5b3a28'), 0, 0.05, 0, g); const lip = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.08, 6, 20), bm); lip.rotation.x = Math.PI / 2; lip.position.y = -1.7; pv.add(lip);
+    const cl = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), mat('#5a4a2a')); cl.position.y = -1.75; pv.add(cl);
+    g.userData.bellPivot = pv; if (p.swing) g.userData.swing = p.swing; }
   else if (t === 'fridge') { box(1.3, 3.0, 1.1, mat('#eef2f5'), 0, 1.5, 0, g); box(1.32, 0.04, 1.12, mat('#b8c0c8'), 0, 2.0, 0, g);
     box(0.08, 0.6, 0.08, mat('#8a939e'), 0.5, 2.5, 0.58, g); box(0.08, 0.8, 0.08, mat('#8a939e'), 0.5, 1.3, 0.58, g); }
   else if (t === 'jar') { makeJarInto(g, p); g.userData.upright = true; }
@@ -522,10 +534,14 @@ function buildWorld(wspec) {
   for (const L of (wspec.lines || [])) lines[L.id || 'line'] = makeLine(L);
   for (const p of (wspec.props || [])) { const g = makeProp(p); worldRoot.add(g); if (g.userData.lantern) houses[p.id || ('p' + Math.random())] = { id: p.id, lantern: g.userData.lantern, wins: [], spec: {} }; }
   if (wspec.tower) {
-    const [tx, tz] = wspec.tower; const g = new THREE.Group(); g.position.set(tx, 0, tz); g.userData.bld = true; worldRoot.add(g);
+    const [tx, tz, trot] = wspec.tower; const g = new THREE.Group(); g.position.set(tx, 0, tz); g.rotation.y = (trot || 0) * D2R; g.userData.bld = true; worldRoot.add(g);
     box(4, 14, 4, new THREE.MeshLambertMaterial({ map: brickTex('#a89a88') }), 0, 7, 0, g);
     const cf = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.2, 20), mat('#f2eee2')); cf.rotation.x = Math.PI / 2; cf.position.set(0, 11.5, 2.05); g.add(cf);
-    box(0.12, 0.9, 0.1, mat('#222'), 0, 11.85, 2.2, g); box(0.7, 0.12, 0.1, mat('#222'), 0.3, 11.5, 2.2, g);
+    towerHands = [new THREE.Group(), new THREE.Group()]; towerHands.forEach(h => { h.position.set(0, 11.5, 2.2); g.add(h); });
+    box(0.12, 0.95, 0.1, mat('#222'), 0, 0.42, 0, towerHands[0]); box(0.16, 0.62, 0.1, mat('#222'), 0, 0.27, 0.03, towerHands[1]);
+    box(0.24, 0.24, 0.16, mat('#c9a227'), 0, 0, 0.05, g).position.set(0, 11.5, 2.25);
+    for (let i = 0; i < 12; i++) { const a2 = i / 12 * Math.PI * 2; box(i % 3 ? 0.08 : 0.14, i % 3 ? 0.16 : 0.26, 0.06, mat('#333'), Math.sin(a2) * 1.1, 11.5 + Math.cos(a2) * 1.1, 2.17, g); }
+    setTowerClock(3);
     const rf = new THREE.Mesh(new THREE.ConeGeometry(3.4, 3.5, 4), mat('#5b3a28')); rf.position.y = 15.7; rf.rotation.y = Math.PI / 4; g.add(rf);
   }
   // distant backdrop rows so the street never ends in void
@@ -686,6 +702,7 @@ function updateMovingProps(s, tt) {
   for (const g of propRoot.children) { const w = g.userData.wall; if (!w || w.spec.hTo === undefined) continue; const p = w.spec;
     const k = Math.max(0, Math.min(1, (tt - (p.growStart || 0)) / (p.growDur || 1.2))); const h = w.H + (p.hTo - w.H) * ease(k);
     w.body.scale.y = h; w.cap.position.y = h + 0.15; }
+  for (const g of propRoot.children) if (g.userData.bellPivot && g.userData.swing) g.userData.bellPivot.rotation.z = Math.sin(tt * 5) * 0.35 * g.userData.swing;
   for (const g of propRoot.children) if (g.userData.ring) { g.children.forEach(c => { c.position.x += 0; }); g.rotation.z = Math.sin(tt * 70) * 0.14; g.position.y = (g.userData.baseY ??= g.position.y) + Math.abs(Math.sin(tt * 35)) * 0.05; }
 }
 // ---------- weather: per shot "weather": "rain"|"snow"|"storm" (follows camera) or [{type, center:[x,z], spread:[sx,sz], top, n}] ----------
@@ -771,7 +788,16 @@ function poseHuman(a, spec, tt, dur, t, s) {
     case 'lean': B.rotation.x = 0.18; break;
     case 'lie': B.rotation.x = -Math.PI / 2; B.position.y = 0.35; A[0].rotation.z = -0.15; A[1].rotation.z = 0.15; break;
     case 'sit': L[0].rotation.x = -1.5; L[1].rotation.x = -1.5; B.position.y = -0.5; break;
+    // dance moves (noon dance): dance (disco point), twist, robot, flail, spin, chicken
+    case 'dance': { const b = Math.sin(ph * 7); A[1].rotation.z = 1.6 + 1.1 * b; A[0].rotation.z = -0.5; A[0].rotation.x = -0.9; B.rotation.z = 0.12 * b; Hd.rotation.z = -0.12 * b; B.position.y = Math.abs(Math.sin(ph * 7)) * 0.1; L[0].rotation.z = 0.15 * Math.max(0, b); L[1].rotation.z = -0.15 * Math.max(0, -b); break; }
+    case 'twist': { const b = Math.sin(ph * 9); B.rotation.y = b * 0.55; A[0].rotation.x = -1.0; A[1].rotation.x = -1.0; A[0].rotation.z = 0.35 * b; A[1].rotation.z = 0.35 * b; L[0].rotation.x = -0.2; L[1].rotation.x = 0.2; B.position.y = -0.06 + Math.abs(b) * 0.05; break; }
+    case 'robot': { const q = Math.floor(ph * 4) % 4; A[0].rotation.x = q % 2 ? -1.57 : 0; A[1].rotation.x = q % 2 ? 0 : -1.57; A[0].rotation.z = q < 2 ? -0.2 : -1.57; A[1].rotation.z = q < 2 ? 1.57 : 0.2; Hd.rotation.y = [0.45, 0, -0.45, 0][q]; B.position.y = q % 2 ? 0.04 : 0; break; }
+    case 'flail': A[0].rotation.z = -1.5 - Math.sin(ph * 13) * 1.2; A[1].rotation.z = 1.5 + Math.sin(ph * 11 + 1) * 1.2; A[0].rotation.x = Math.sin(ph * 9) * 0.8; A[1].rotation.x = Math.cos(ph * 8) * 0.8;
+      L[0].rotation.x = Math.sin(ph * 10) * 0.6; L[1].rotation.x = Math.sin(ph * 10 + 2) * 0.6; B.position.y = Math.abs(Math.sin(ph * 10)) * 0.15; B.rotation.z = Math.sin(ph * 5) * 0.15; Hd.rotation.z = Math.sin(ph * 7) * 0.25; break;
+    case 'spin': A[0].rotation.z = -1.5; A[1].rotation.z = 1.5; B.position.y = Math.abs(Math.sin(ph * 6)) * 0.08; break;
+    case 'chicken': { const b = Math.sin(ph * 14); A[0].rotation.x = -0.4; A[1].rotation.x = -0.4; A[0].rotation.z = -0.5 - 0.5 * b; A[1].rotation.z = 0.5 + 0.5 * b; Hd.rotation.x = Math.sin(ph * 7) * 0.2; L[0].rotation.x = Math.max(0, Math.sin(ph * 6)) * -0.9; L[1].rotation.x = Math.max(0, -Math.sin(ph * 6)) * -0.9; B.position.y = Math.abs(Math.sin(ph * 6)) * 0.1; B.rotation.z = Math.sin(ph * 3) * 0.12; break; }
   }
+  if (anim === 'spin') a.root.rotation.y = yaw + ph * (spec.spinRate || 7);
   // per-shot hair colour / size changes and anger steam
   const hc0 = spec.hairColor || a.spec.hairColor;
   if (spec.hairTo) { const k = Math.max(0, Math.min(1, (tt - (spec.hairStart || 0)) / (spec.hairDur || 1.2))); a.hairM.color.copy(col(hc0)).lerp(col(spec.hairTo), k); }
@@ -803,7 +829,8 @@ function poseDog(a, spec, tt, dur, t, s) {
   a.legs.forEach((l, i) => l.rotation.x = walking ? Math.sin(tt * 12 + (i % 2) * Math.PI) * 0.6 : 0);
   a.body.position.y = walking ? Math.abs(Math.sin(tt * 12)) * 0.05 : 0;
   a.head.rotation.x = spec.anim === 'sniff' ? 0.35 + Math.sin(t * 10) * 0.08 : Math.sin(t * 2) * 0.05;
-  a.head.rotation.z = spec.anim === 'tilt' ? 0.35 : 0;
+  a.head.rotation.z = spec.anim === 'tilt' ? 0.35 : spec.anim === 'wiggle' ? Math.sin(t * 9) * 0.3 : 0;
+  if (spec.anim === 'wiggle') { a.tail.rotation.y = Math.sin(t * 22) * 0.8; a.body.rotation.z = Math.sin(t * 9) * 0.25; a.body.position.y = Math.abs(Math.sin(t * 9)) * 0.12; a.root.rotation.y = yaw + Math.sin(t * 4.5) * 0.35; } else a.body.rotation.z = 0;
   if (spec.anim === 'sit') { a.legs[2].rotation.x = -1.2; a.legs[3].rotation.x = -1.2; a.body.rotation.x = -0.35; a.body.position.y = -0.15; } else a.body.rotation.x = 0;
 }
 let wordIdx = 0;
@@ -910,7 +937,7 @@ function renderAt(t, opts = {}) {
   }
   updateLanterns(s, tt, t);
   updateLines(s, tt, t);
-  updateHouses(s, tt, t); updateMovingProps(s, tt); updateJars(tt);
+  updateHouses(s, tt, t); updateMovingProps(s, tt); updateJars(tt); updateTowerClock(s, tt);
   updateWeather(s, tt, t);
   const hemi0 = hemi.intensity; hemi.intensity = hemi0 + flashLevel * 3;
   for (const k of s._coins) {
