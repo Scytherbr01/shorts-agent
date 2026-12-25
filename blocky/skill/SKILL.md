@@ -122,6 +122,12 @@ move per shot: `"clock":11.983` (hours, 11:59), `"clockTo":12` + `clockStart`/`c
 negative = backwards). Close-up: cam pos [tx+9,11.5,tz] look [tx,11.5,tz] fov 40 (with rot 90). Prop `bell` (big brass bell hanging
 from a beam, bottom ~1.7 below pos y; `swing` 0..1 rocks it). Belfry = `"set":"bedroom"` with bell pos [0,3.3,-2.4] interior.
 Example: `blocky/made/2026-12-21`.
+**Bad-luck cloud** (per actor, people and dogs): `"badCloud":true` or `{color, size, rain:false, storm:true (tiny lightning bolt), y, fadeIn:s}`
+puts a small dark rain cloud over that one head; it follows them while walking. Crowds: `"badCloud":0.5` (fraction of members, or `true`/1 for all) and
+`"badCloudSpec":{...}`. Hide crowd clouds when they would block faces from a high camera.
+**Mirrors** (props): `mirror` (`w`, `h`, `stand:true` floor stand, `handle:true` hand mirror, also `hold`-able; `broken:true` cracks it;
+`face:true` + `eyeColor` puts a glowing creepy face in the glass; `glint:false`), `shards` (scattered glass pieces on a floor: `r`, `n`, `size`, `seed`).
+Big `cloud` props with `to` drift across the sky; keep start/end x within about ±4.5 of the camera's look or they stay off the narrow frame. Example: `blocky/made/2026-12-25`.
 **Dogs** can `hold` a prop in the mouth and `holdL` a prop on the collar.
 **Camera**: preset `{"on": actorId | "lantern:id" | "house:id", "shot": extreme|close|medium|full|wide,
 "angle": deg around the subject (0 = in front), "push": 1 (push in) / -1 (pull out), "orbit": deg,
@@ -139,7 +145,7 @@ Single frame: `node render.mjs P still 12.5 --out s.jpg`.
 node SKILL_DIR/scripts/render.mjs P video          # 720x1280 30fps -> P/silent.mp4 (~6 fps on 2 CPU cores)
 bash SKILL_DIR/scripts/finish.sh P P/vo.wav "P/<Title>.mp4"   # 1080x1920, voice + soft music bed
 ```
-finish.sh raises the music bed when the narration ends and then runs `scripts/check_audio.sh` on the output, which fails if the
+finish.sh keeps a soft music bed (0.1) under the narration so sentence pauses never read as silence, raises it when the narration ends and then runs `scripts/check_audio.sh` on the output, which fails if the
 audio stops early or any 0.8 s stretch (including the last seconds) is below -35 dB. Never send a video that fails it; fix and re-run.
 Check a contact sheet of the final (`ffmpeg -i out.mp4 -vf fps=1/5,scale=180:-1,tile=7x2 c.jpg`),
 then deliver the MP4 with the title + emoji and a short caption/hashtag suggestion.

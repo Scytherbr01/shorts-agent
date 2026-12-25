@@ -347,6 +347,48 @@ function updateLines(s, tt, t) {
   }
 }
 
+
+// ---------- bad-luck cloud: per actor "badCloud": true | {color, rain:false, storm:true, y, size, fadeIn} (follows the person, rains only on them) ----------
+function updateBadCloud(a, bc, t, tt, baseY) {
+  if (!bc && !a.badCloud) return;
+  if (!a.badCloud) { const g = new THREE.Group(); const cm = new THREE.MeshLambertMaterial({ color: 0x55585f, transparent: true, opacity: 1 }); const r = mulberry(a.id.length * 7 + 3);
+    for (let i = 0; i < 6; i++) { const sz = 0.35 + r() * 0.3; const b = new THREE.Mesh(new THREE.BoxGeometry(sz * 1.3, sz, sz), cm); b.position.set((i - 2.5) * 0.24, (i % 2) * 0.14 + r() * 0.08, (r() - 0.5) * 0.3); g.add(b); }
+    const drops = []; const dm = new THREE.MeshBasicMaterial({ color: 0x9fc4ff, transparent: true, opacity: 0.85 });
+    for (let i = 0; i < 12; i++) { const d = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.22, 0.025), dm); g.add(d); drops.push(d); }
+    const bolt = new THREE.Group(); const bm = new THREE.MeshBasicMaterial({ color: 0xffe14a });
+    [[0, -0.25, 0.4], [0.08, -0.5, -0.5], [0, -0.75, 0.4]].forEach(([x, y, rz]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.3, 0.06), bm); m.position.set(x, y, 0.1); m.rotation.z = rz; bolt.add(m); }); g.add(bolt);
+    a.root.add(g); a.badCloud = { g, cm, drops, bolt }; }
+  const B = a.badCloud; B.g.visible = !!bc; if (!bc) return;
+  const o = typeof bc === 'object' ? bc : {}; const y = o.y ?? baseY;
+  B.cm.color.set(col(o.color || '#55585f')); B.g.scale.setScalar(o.size || 1);
+  const k = o.fadeIn ? Math.max(0, Math.min(1, tt / o.fadeIn)) : 1; B.cm.opacity = k;
+  B.g.position.set(Math.sin(t * 1.3) * 0.06, y + Math.sin(t * 2.1) * 0.06 + (1 - k) * 1.5, 0);
+  B.drops.forEach((d, i) => { d.visible = o.rain !== false && k > 0.5; const h = y - 0.2; const f = ((t * 1.6 + hash01(i, 5)) % 1);
+    d.position.set((hash01(i, 6) - 0.5) * 1.1, -0.15 - f * h, (hash01(i, 7) - 0.5) * 0.5); });
+  B.bolt.visible = !!o.storm && (Math.floor(t * 6) % 5 === 0);
+}
+// ---------- mirror / glass shards ----------
+function mirrorTex(p) {
+  return canvasTex(128, 192, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, p.glass || '#cfe6f5'); gr.addColorStop(0.5, '#eef8ff'); gr.addColorStop(1, p.glass || '#a9c9e0');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(255,255,255,0.7)'; g.save(); g.translate(w * 0.3, h * 0.3); g.rotate(-0.6); g.fillRect(-4, -40, 8, 80); g.fillRect(10, -30, 4, 60); g.restore();
+    if (p.face) { g.fillStyle = 'rgba(20,10,30,0.55)'; g.fillRect(0, 0, w, h); const ec = p.eyeColor || '#ff3b3b';
+      g.fillStyle = ec; g.shadowColor = ec; g.shadowBlur = 12; g.beginPath(); g.ellipse(w * 0.34, h * 0.42, 11, 8, 0.3, 0, 7); g.ellipse(w * 0.66, h * 0.42, 11, 8, -0.3, 0, 7); g.fill();
+      g.lineWidth = 5; g.strokeStyle = ec; g.beginPath(); g.moveTo(w * 0.25, h * 0.6); g.quadraticCurveTo(w * 0.5, h * 0.76, w * 0.75, h * 0.6); g.stroke(); g.shadowBlur = 0; }
+    if (p.broken) { const r = mulberry(p.seed || 4); g.strokeStyle = '#2b3440'; g.lineWidth = 2.5; const cx = w * 0.52, cy = h * 0.45;
+      for (let i = 0; i < 11; i++) { const a = i / 11 * 6.28 + r() * 0.4; let x = cx, y = cy; g.beginPath(); g.moveTo(x, y);
+        for (let j = 0; j < 4; j++) { x += Math.cos(a + (r() - 0.5) * 0.6) * 30; y += Math.sin(a + (r() - 0.5) * 0.6) * 30; g.lineTo(x, y); } g.stroke(); }
+      for (let i = 1; i < 4; i++) { g.beginPath(); g.arc(cx, cy, i * 22 + r() * 6, 0, 6.28); g.stroke(); } }
+  });
+}
+function makeMirrorInto(g, p) {
+  const W = p.w || 1.0, H = p.h || 1.4; const fm = mat(p.frame || '#a0772c', { emissive: col('#2a1a00') });
+  if (p.handle) box(0.12, 0.5, 0.1, fm, 0, -H / 2 - 0.22, 0, g);
+  box(W + 0.16, H + 0.16, 0.08, fm, 0, 0, -0.03, g);
+  const gl = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: mirrorTex(p), toneMapped: false })); gl.position.z = 0.016; g.add(gl);
+  if (p.stand) { g.position.y += 0; box(0.12, 0.12, 0.8, fm, 0, -H / 2 - 0.1, -0.3, g); }
+}
 // ---------- props ----------
 function makeProp(p) {
   const g = new THREE.Group(); const t = p.type;
@@ -422,6 +464,14 @@ function makeProp(p) {
   else if (t === 'drum') { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.7, 14), mat(p.color || '#d94a4a')); c.position.y = 0.55; c.castShadow = true; g.add(c);
     const top = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.04, 14), mat('#f4efe4')); top.position.y = 0.92; g.add(top);
     for (const lx of [-0.25, 0.25]) box(0.06, 0.2, 0.06, mat('#888'), lx, 0.1, 0, g); }
+  else if (t === 'mirror') { const inner = new THREE.Group(); makeMirrorInto(inner, p); inner.position.y = p.stand ? (p.h || 1.4) / 2 + 0.2 : 0; g.add(inner); g.userData.upright = true;
+    if (p.glint !== false) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexW, color: col(p.face ? (p.eyeColor || '#ff3b3b') : '#ffffff'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.5 })); sp.scale.set(0.6, 0.6, 1); sp.position.set((p.w || 1) * 0.25, inner.position.y + (p.h || 1.4) * 0.25, 0.1); g.add(sp); } }
+  else if (t === 'shards') { const r = mulberry(p.seed || 8), n = p.n || 26, R = p.r || 1.2; const tex = mirrorTex({});
+    const sm = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, side: THREE.DoubleSide });
+    for (let i = 0; i < n; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * R, sz = (0.12 + r() * 0.2) * (p.size || 1);
+      const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(sz * (0.6 + r()), sz * 0.2); sh.lineTo(sz * 0.3, sz * (0.7 + r())); sh.lineTo(0, 0);
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), sm); m.rotation.set(-Math.PI / 2 + (r() - 0.5) * 0.5, 0, r() * 6.28); m.position.set(Math.cos(a) * d, 0.12 + r() * 0.03, Math.sin(a) * d); g.add(m); }
+    if (p.glow !== false) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexW, color: col(p.glowColor || '#bfe3ff'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.35 })); sp.scale.set(R * 2.2, R * 1.2, 1); sp.position.y = 0.1; g.add(sp); } }
   else if (t === 'bowl') { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.2, 0.2, 14), mat(p.color || '#d9d2c4')); b.position.y = 0.1; b.castShadow = true; g.add(b);
     const s = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.02, 14), mat(p.soup || '#c9a35a')); s.position.y = 0.18; g.add(s); }
   else if (t === 'bigwall') { // giant stone wall along local x: w long, h tall (hTo grows/shrinks it), crack:[x,y] glowing slit through it
@@ -809,6 +859,7 @@ function poseHuman(a, spec, tt, dur, t, s) {
     m.position.set(side * (0.5 + k * 0.35), 0.9 + k * 1.1, 0); m.scale.setScalar(0.6 + k * 1.3); m.material.opacity = 0.85 * (1 - k); });
   if (spec.headTo) { const target = spec.headTo === 'cam' ? camXZ : spec.headTo; let hy = lookYaw(pos, target) - yaw; hy = Math.atan2(Math.sin(hy), Math.cos(hy)); Hd.rotation.y = Math.max(-1.1, Math.min(1.1, hy)); }
   if (spec.headUp) Hd.rotation.x = -spec.headUp * D2R;
+  updateBadCloud(a, spec.badCloud, t, tt, 3.0);
   // face + talking
   let expr = spec.face || 'happy';
   if (spec.faceAt) for (const [k, e] of spec.faceAt) if (tt >= k) expr = e;
@@ -819,6 +870,7 @@ function poseHuman(a, spec, tt, dur, t, s) {
   applyFade(a, spec, tt);
 }
 function poseDog(a, spec, tt, dur, t, s) {
+  updateBadCloud(a, spec.badCloud, t, tt, 1.9);
   let pos = [spec.pos[0], spec.pos[1]]; let yaw = (spec.rot || 0) * D2R;
   if (spec.faceTo) yaw = lookYaw(pos, spec.faceTo === 'cam' ? [camera.position.x, camera.position.z] : spec.faceTo);
   let walking = 0;
@@ -932,7 +984,7 @@ function renderAt(t, opts = {}) {
   placeCamera(s, tt);
   for (const a of s._actors) { a.kind === 'dog' ? poseDog(a, a.cur, tt, s.dur, t, s) : a.kind === 'spider' ? poseSpider(a, a.cur, tt, s.dur, t, s) : poseHuman(a, a.cur, tt, s.dur, t, s); }
   for (const c of s._crowd) {
-    const spec = { pos: [c.x, c.z], anim: c.anim, face: c.face, phase: c.phase, faceTo: s.crowd.look === 'cam' ? 'cam' : (s.crowd.look || [c.x, c.z + 5]) };
+    const bcf = s.crowd.badCloud; const spec = { badCloud: bcf ? ((typeof bcf === 'number' ? hash01(c.phase * 100, 9) < bcf : true) ? (s.crowd.badCloudSpec || true) : false) : false, pos: [c.x, c.z], anim: c.anim, face: c.face, phase: c.phase, faceTo: s.crowd.look === 'cam' ? 'cam' : (s.crowd.look || [c.x, c.z + 5]) };
     poseHuman(c.a, spec, tt, s.dur, t, s);
   }
   updateLanterns(s, tt, t);
