@@ -128,6 +128,9 @@ puts a small dark rain cloud over that one head; it follows them while walking. 
 **Mirrors** (props): `mirror` (`w`, `h`, `stand:true` floor stand, `handle:true` hand mirror, also `hold`-able; `broken:true` cracks it;
 `face:true` + `eyeColor` puts a glowing creepy face in the glass; `glint:false`), `shards` (scattered glass pieces on a floor: `r`, `n`, `size`, `seed`).
 Big `cloud` props with `to` drift across the sky; keep start/end x within about ±4.5 of the camera's look or they stay off the narrow frame. Example: `blocky/made/2026-12-25`.
+**Doors** (prop `door`): `closed:true` adds a wooden door leaf with a knob (`color`); `glow:true` lights it from behind (`glowColor`, light leaks under/beside a closed door,
+or fills an open doorway); `knock:true|rate` makes a closed door thump as if knocked from the other side. Any prop takes `scale` (e.g. a tiny door 0.36 at the
+clock tower's street wall, x = tower x + 2.08, rot 90). Height stories: set people's `scale` (cast and per shot) and grow them with `scaleTo`. Example: `blocky/made/2026-12-26`.
 **Dogs** can `hold` a prop in the mouth and `holdL` a prop on the collar.
 **Camera**: preset `{"on": actorId | "lantern:id" | "house:id", "shot": extreme|close|medium|full|wide,
 "angle": deg around the subject (0 = in front), "push": 1 (push in) / -1 (pull out), "orbit": deg,

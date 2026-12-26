@@ -423,7 +423,14 @@ function makeProp(p) {
     for (const z of [-0.55, 0.55]) { const w = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.06, 6, 16), wm); w.rotation.y = Math.PI / 2; w.position.set(0, 0.42, z); w.castShadow = true; g.add(w); }
     const f1 = box(0.07, 0.07, 1.1, fm, 0, 0.75, 0, g); const f2 = box(0.07, 0.5, 0.07, fm, 0, 0.6, -0.2, g); box(0.07, 0.5, 0.07, fm, 0, 0.75, 0.5, g);
     box(0.24, 0.07, 0.3, mat('#333'), 0, 0.98, -0.25, g); box(0.6, 0.06, 0.06, mat('#333'), 0, 1.02, 0.5, g); }
-  else if (t === 'door') { box(1.7, 3.0, 0.12, mat('#6b4a2a'), 0, 1.5, 0, g); box(1.3, 2.7, 0.14, new THREE.MeshBasicMaterial({ color: 0x14110e }), 0, 1.35, 0.01, g); }
+  else if (t === 'door') { box(1.7, 3.0, 0.12, mat('#6b4a2a'), 0, 1.5, 0, g);
+    if (p.closed) { const lf = box(1.3, 2.7, 0.1, mat(p.color || '#8a5a2b'), 0, 1.35, 0.06, g); box(0.14, 0.14, 0.08, mat('#c9a227'), 0.45, 1.3, 0.13, g);
+      if (p.knock) g.userData.knock = { leaf: lf, rate: p.knock === true ? 2.2 : p.knock }; }
+    else box(1.3, 2.7, 0.14, new THREE.MeshBasicMaterial({ color: 0x14110e }), 0, 1.35, 0.01, g);
+    if (p.glow) { const gc = col(p.glowColor || '#ffd36b');
+      if (p.closed) { box(1.3, 0.08, 0.16, new THREE.MeshBasicMaterial({ color: gc }), 0, 0.04, 0.04, g); box(0.06, 2.7, 0.16, new THREE.MeshBasicMaterial({ color: gc }), -0.66, 1.35, 0.04, g); }
+      else box(1.1, 2.4, 0.15, new THREE.MeshBasicMaterial({ color: gc, transparent: true, opacity: 0.85 }), 0, 1.25, 0.02, g);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexW, color: gc, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.7 })); sp.scale.set(3.2, 3.2, 1); sp.position.set(0, p.closed ? 0.3 : 1.3, 0.3); g.add(sp); } }
   else if (t === 'rainbow') { const R = p.r || 8, cs = ['#e8413b', '#f28c2a', '#f5d63a', '#4cbf4f', '#3b8be0', '#7b4fc9'];
     cs.forEach((c, i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(R - i * 0.42, 0.22, 6, 64, Math.PI), new THREE.MeshBasicMaterial({ color: col(c), transparent: true, opacity: p.opacity ?? 0.85, fog: false })); g.add(m); }); }
   else if (t === 'cloud') { const cm = mat(p.color || '#f4f6fa'); const r = mulberry(p.seed || 5);
@@ -753,6 +760,7 @@ function updateMovingProps(s, tt) {
     const k = Math.max(0, Math.min(1, (tt - (p.growStart || 0)) / (p.growDur || 1.2))); const h = w.H + (p.hTo - w.H) * ease(k);
     w.body.scale.y = h; w.cap.position.y = h + 0.15; }
   for (const g of propRoot.children) if (g.userData.bellPivot && g.userData.swing) g.userData.bellPivot.rotation.z = Math.sin(tt * 5) * 0.35 * g.userData.swing;
+  for (const g of propRoot.children) if (g.userData.knock) { const K = g.userData.knock; const ph = (tt * K.rate) % 1; const hit = ph < 0.3 ? Math.sin(ph / 0.3 * Math.PI * 3) : 0; K.leaf.position.z = 0.06 + Math.abs(hit) * 0.09; K.leaf.rotation.x = hit * 0.02; }
   for (const g of propRoot.children) if (g.userData.ring) { g.children.forEach(c => { c.position.x += 0; }); g.rotation.z = Math.sin(tt * 70) * 0.14; g.position.y = (g.userData.baseY ??= g.position.y) + Math.abs(Math.sin(tt * 35)) * 0.05; }
 }
 // ---------- weather: per shot "weather": "rain"|"snow"|"storm" (follows camera) or [{type, center:[x,z], spread:[sx,sz], top, n}] ----------
