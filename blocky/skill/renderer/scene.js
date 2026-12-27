@@ -121,6 +121,29 @@ function setJar(J, k) {
   J.coreM.color.copy(d).lerp(J.c, k); J.core.scale.setScalar(0.35 + 0.65 * k);
   J.sp.material.opacity = k * 0.95; J.sp.visible = k > 0.02;
 }
+// ---------- thought / speech bubbles: camera-facing sprite (text, size, speech, pop, popAt, color, textColor, wobble) ----------
+let BUBBLES = [];
+function makeBubbleInto(g, p) {
+  const tex = canvasTex(512, 512, (c, W, H) => {
+    c.fillStyle = p.color || '#ffffff'; c.strokeStyle = '#1d1a1a'; c.lineWidth = 10;
+    const blob = () => { c.beginPath(); for (const [x, y, r] of [[256, 200, 130], [150, 220, 95], [362, 220, 95], [200, 130, 90], [320, 130, 90], [256, 270, 100]]) { c.moveTo(x + r, y); c.arc(x, y, r, 0, 7); } };
+    blob(); c.stroke(); blob(); c.fill();
+    if (p.speech) { c.beginPath(); c.moveTo(210, 330); c.lineTo(160, 470); c.lineTo(290, 340); c.closePath(); c.stroke(); c.fill(); blob(); c.fill(); }
+    else for (const [x, y, r] of [[170, 390, 34], [120, 450, 20]]) { c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); c.fill(); }
+    if (p.text) { c.fillStyle = p.textColor || '#1d1a1a'; let fs = 120; c.font = `800 ${fs}px Cap, sans-serif`;
+      while (c.measureText(p.text).width > 380 && fs > 40) { fs -= 8; c.font = `800 ${fs}px Cap, sans-serif`; }
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(p.text, 256, 210); }
+  });
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  sp.renderOrder = 5; g.add(sp); const rec = { sp, p, size: p.size || 1.6 }; BUBBLES.push(rec); sp.scale.set(rec.size, rec.size, 1); return sp;
+}
+function updateBubbles(tt) {
+  BUBBLES = BUBBLES.filter(B => { let o = B.sp; while (o.parent) o = o.parent; return o.isScene; });
+  for (const B of BUBBLES) { const p = B.p; let k = 1;
+    if (p.pop !== false) { const u = Math.max(0, Math.min(1, (tt - (p.popAt || 0)) / 0.3)); k = u <= 0 ? 0 : u < 1 ? 1 + 0.25 * Math.sin(u * Math.PI) * (1 - u) + (u - 1) * 0 : 1; k *= Math.min(1, u * 1.6); }
+    const w = p.wobble === false ? 0 : Math.sin(tt * 2.2) * 0.04;
+    B.sp.visible = k > 0.01; B.sp.scale.set(B.size * k * (1 + w), B.size * k * (1 - w), 1); }
+}
 function updateJars(tt) {
   JARS = JARS.filter(J => { let o = J.g; while (o.parent) o = o.parent; return o.isScene; });
   for (const J of JARS) { const p = J.p; let k = p.glow ?? 1;
@@ -314,11 +337,12 @@ function makeDog(id, spec) {
   const hmesh = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.46, 0.46), [fm, fm, fm, fm, faceMat, fm]); hmesh.castShadow = true; head.add(hmesh);
   box(0.26, 0.2, 0.2, mat('#d8b08a'), 0, -0.1, 0.3, head); box(0.1, 0.08, 0.06, mat('#222'), 0, -0.02, 0.41, head);
   box(0.12, 0.3, 0.14, sm, -0.27, 0.1, -0.05, head); box(0.12, 0.3, 0.14, sm, 0.27, 0.1, -0.05, head);
+  const jaw = new THREE.Group(); jaw.position.set(0, -0.2, 0.2); head.add(jaw); box(0.24, 0.06, 0.2, mat('#d8b08a'), 0, -0.03, 0.1, jaw); box(0.18, 0.03, 0.16, mat('#5a1f24'), 0, 0.005, 0.1, jaw);
   const tail = new THREE.Group(); tail.position.set(0, 0.8, -0.5); body.add(tail); box(0.1, 0.1, 0.4, fm, 0, 0.1, -0.15, tail); tail.rotation.x = 0.6;
   root.scale.setScalar(spec.scale);
   const faceT = canvasTex(64, 64, (g) => { g.fillStyle = spec.fur; g.fillRect(0, 0, 64, 64); g.fillStyle = '#1d1a1a'; g.beginPath(); g.arc(18, 26, 5, 0, 7); g.arc(46, 26, 5, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(20, 24, 1.6, 0, 7); g.arc(48, 24, 1.6, 0, 7); g.fill(); });
   faceMat.map = faceT;
-  return { id, kind: 'dog', spec, root, body, legs, head, tail, faces: {}, props: {} };
+  return { id, kind: 'dog', spec, root, body, legs, head, tail, jaw, faces: {}, props: {} };
 }
 
 // ---------- painted lines (glowing ground stripes) ----------
@@ -413,6 +437,7 @@ function makeProp(p) {
   else if (t === 'bench') { box(2, 0.12, 0.6, mat('#8a5a2b'), 0, 0.5, 0, g); box(0.12, 0.5, 0.5, mat('#444'), -0.8, 0.25, 0, g); box(0.12, 0.5, 0.5, mat('#444'), 0.8, 0.25, 0, g); }
   else if (t === 'ball') { const c = new THREE.Mesh(new THREE.SphereGeometry(p.r || 0.18, 14, 10), mat(p.color || '#e23b3b')); c.castShadow = true; c.position.y = p.r || 0.18; g.add(c); box(0.37, 0.05, 0.05, mat('#ffffff'), 0, (p.r || 0.18), 0, g); }
   else if (t === 'note') { box(0.42, 0.02, 0.3, mat('#fbf6e6'), 0, 0.01, 0, g); for (let i = 0; i < 3; i++) box(0.3, 0.022, 0.025, mat('#4a5a8a'), 0, 0.012, -0.08 + i * 0.08, g); }
+  else if (t === 'bubble') makeBubbleInto(g, p);
   else if (t === 'cake') { const c1 = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.26, 16), mat(p.color || '#f4c6d6')); c1.position.y = 0.13; c1.castShadow = true; g.add(c1);
     const c2 = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.05, 16), mat('#ffffff')); c2.position.y = 0.27; g.add(c2);
     if (p.candle !== false) { box(0.05, 0.2, 0.05, mat('#4aa3e0'), 0, 0.39, 0, g); box(0.05, 0.07, 0.05, mat('#ffd34a', { emissive: col('#ff9a00') }), 0, 0.53, 0, g); } }
@@ -891,6 +916,8 @@ function poseDog(a, spec, tt, dur, t, s) {
   a.head.rotation.x = spec.anim === 'sniff' ? 0.35 + Math.sin(t * 10) * 0.08 : Math.sin(t * 2) * 0.05;
   a.head.rotation.z = spec.anim === 'tilt' ? 0.35 : spec.anim === 'wiggle' ? Math.sin(t * 9) * 0.3 : 0;
   if (spec.anim === 'wiggle') { a.tail.rotation.y = Math.sin(t * 22) * 0.8; a.body.rotation.z = Math.sin(t * 9) * 0.25; a.body.position.y = Math.abs(Math.sin(t * 9)) * 0.12; a.root.rotation.y = yaw + Math.sin(t * 4.5) * 0.35; } else a.body.rotation.z = 0;
+  a.jaw.rotation.x = spec.talk && isSpeaking(t) ? (Math.floor(t * 9) % 2 === 0 ? 0.55 : 0.1) : 0;
+  if (spec.headUp) a.head.rotation.x -= spec.headUp * D2R;
   if (spec.anim === 'sit') { a.legs[2].rotation.x = -1.2; a.legs[3].rotation.x = -1.2; a.body.rotation.x = -0.35; a.body.position.y = -0.15; } else a.body.rotation.x = 0;
 }
 let wordIdx = 0;
@@ -997,7 +1024,7 @@ function renderAt(t, opts = {}) {
   }
   updateLanterns(s, tt, t);
   updateLines(s, tt, t);
-  updateHouses(s, tt, t); updateMovingProps(s, tt); updateJars(tt); updateTowerClock(s, tt);
+  updateHouses(s, tt, t); updateMovingProps(s, tt); updateJars(tt); updateBubbles(tt); updateTowerClock(s, tt);
   updateWeather(s, tt, t);
   const hemi0 = hemi.intensity; hemi.intensity = hemi0 + flashLevel * 3;
   for (const k of s._coins) {

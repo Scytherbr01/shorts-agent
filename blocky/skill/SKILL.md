@@ -132,6 +132,11 @@ Big `cloud` props with `to` drift across the sky; keep start/end x within about 
 or fills an open doorway); `knock:true|rate` makes a closed door thump as if knocked from the other side. Any prop takes `scale` (e.g. a tiny door 0.36 at the
 clock tower's street wall, x = tower x + 2.08, rot 90). Height stories: set people's `scale` (cast and per shot) and grow them with `scaleTo`. Example: `blocky/made/2026-12-26`.
 **Dogs** can `hold` a prop in the mouth and `holdL` a prop on the collar.
+**Talking pets / thought bubbles**: dogs take `talk:true` (a lower jaw flaps on spoken words) and `headUp` (deg, looks up). Prop `bubble` is a
+camera-facing cartoon thought bubble (`text` short, e.g. "SNACK?"; `speech:true` gives a speech tail instead of thought dots; `size` default 1.6,
+keep it ~1.0-1.3 in close shots; `popAt` sec pops it in; `color`, `textColor`, `wobble:false`; `interior:true` in kitchen/bedroom). Place it just
+above and beside the pet's head, on the side toward frame centre: when the camera looks toward +z (filming south houses), +x is screen-LEFT.
+Example: `blocky/made/2026-12-27`.
 **Camera**: preset `{"on": actorId | "lantern:id" | "house:id", "shot": extreme|close|medium|full|wide,
 "angle": deg around the subject (0 = in front), "push": 1 (push in) / -1 (pull out), "orbit": deg,
 "slide": units, "rise", "y", "dist", "fov", "shake"}` or raw `{"pos","to","look","lookTo","fov"}`.
