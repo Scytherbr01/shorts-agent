@@ -595,7 +595,16 @@ function makeHouse(h) {
     L.visible = false; outer.add(L); legs.push(L);
   }
   outer.position.set(h.x || 0, 0, z); outer.rotation.y = side === 'n' ? 0 : Math.PI;
-  return { id: h.id, spec: h, group: outer, body: g, legs, doorMesh: doorM, knob, base: { x: h.x || 0, z, rot: outer.rotation.y }, lantern, wins, winM, doorX };
+  // snow load (per shot "snowRoofs"): white cap over the roof + drifts around the base, hidden by default
+  const snowG = new THREE.Group(); snowG.visible = false; g.add(snowG); const snowM = new THREE.MeshLambertMaterial({ color: 0xf6f9ff });
+  const cs = new THREE.Shape(); cs.moveTo(-w / 2 - 0.65, 0); cs.lineTo(w / 2 + 0.65, 0); cs.lineTo(0, 2.75); cs.closePath();
+  const cap = new THREE.Mesh(new THREE.ExtrudeGeometry(cs, { depth: d + 0.9, bevelEnabled: false }), snowM); cap.position.set(0, ht + 0.02, -d - 0.45); cap.castShadow = true; snowG.add(cap);
+  const ridge = box(1.2, 0.7, d + 0.9, snowM, 0, ht + 2.55, -d / 2, snowG);
+  const drifts = [];
+  for (const [dx, dz, sw, sd] of [[-w / 2 - 0.3, 0.7, 2.4, 1.6], [w / 2 + 0.2, 0.9, 2.8, 1.8], [doorX + 2.2, 1.3, 2.0, 1.2], [-w / 2 - 0.8, -d / 2, 1.6, d], [w / 2 + 0.8, -d / 2, 1.6, d]]) {
+    const dr = box(sw, 1, sd, snowM, dx, 0.5, dz, snowG); dr.castShadow = false; drifts.push(dr); }
+  const snowLoad = { g: snowG, cap, ridge, drifts, ht };
+  return { id: h.id, spec: h, group: outer, body: g, legs, doorMesh: doorM, knob, base: { x: h.x || 0, z, rot: outer.rotation.y }, lantern, wins, winM, doorX, snowLoad };
 }
 function buildWorld(wspec) {
   worldRoot = new THREE.Group(); scene.add(worldRoot);
@@ -770,6 +779,12 @@ function updateHouses(s, tt, t) {
     if (!H.door && H.doorMesh) { const pv = new THREE.Group(); pv.position.set(H.doorX - 0.7, 0, 0.12); H.body.add(pv);
       H.body.remove(H.doorMesh); H.doorMesh.position.set(0.7, 1.2, -0.1); pv.add(H.doorMesh);
       H.body.remove(H.knob); H.knob.position.set(1.15, 1.2, 0.03); pv.add(H.knob); H.door = H.doorMesh; H.door.userData.pivot = pv; }
+    // per shot "snowRoofs": {houseId|'*': amount 0..1 | {amt, to, start, dur}} snow piled on that house only
+    if (H.snowLoad) { const SR = s.snowRoofs || {}; let sv = SR[k] ?? SR['*']; let amt = 0;
+      if (typeof sv === 'number') amt = sv; else if (sv) { amt = sv.amt ?? 0; if (sv.to !== undefined) amt = lerp(amt, sv.to, ease(Math.max(0, Math.min(1, (tt - (sv.start || 0)) / (sv.dur || s.dur))))); }
+      const L = H.snowLoad; L.g.visible = amt > 0.01;
+      if (L.g.visible) { L.cap.position.y = L.ht + 0.02 + 0.45 * amt; L.ridge.scale.y = 0.3 + 1.4 * amt; L.ridge.position.y = L.ht + 0.45 * amt + 2.5 + 0.35 * (0.3 + 1.4 * amt) - 0.3;
+        L.drifts.forEach((dr, i) => { const hh = Math.max(0.05, amt * (i < 3 ? 0.9 : 2.4)); dr.scale.y = hh; dr.position.y = hh / 2; }); } }
     if (H.door) {
       const dm = m && m.door; const open = dm === 'open' ? 1 : dm === 'opening' ? ease(Math.max(0, Math.min(1, (tt - (m.doorStart || 0)) / (m.doorDur || 2.0)))) : 0;
       H.door.userData.pivot.rotation.y = -open * 1.6; }
