@@ -436,6 +436,10 @@ function makeProp(p) {
   else if (t === 'tree') addTree(g, 0, 0);
   else if (t === 'bench') { box(2, 0.12, 0.6, mat('#8a5a2b'), 0, 0.5, 0, g); box(0.12, 0.5, 0.5, mat('#444'), -0.8, 0.25, 0, g); box(0.12, 0.5, 0.5, mat('#444'), 0.8, 0.25, 0, g); }
   else if (t === 'ball') { const c = new THREE.Mesh(new THREE.SphereGeometry(p.r || 0.18, 14, 10), mat(p.color || '#e23b3b')); c.castShadow = true; c.position.y = p.r || 0.18; g.add(c); box(0.37, 0.05, 0.05, mat('#ffffff'), 0, (p.r || 0.18), 0, g); }
+  else if (t === 'book') { const cv = mat(p.color || '#8a3b2a'), pg = mat('#fbf6e6'), ink = mat('#4a5a8a');
+    if (p.open === false) { box(0.5, 0.08, 0.36, cv, 0, 0.04, 0, g); box(0.46, 0.06, 0.34, pg, 0.02, 0.04, 0, g); }
+    else { for (const sx of [-1, 1]) { box(0.36, 0.03, 0.46, cv, sx * 0.19, 0.015, 0, g); box(0.33, 0.03, 0.42, pg, sx * 0.18, 0.04, 0, g);
+      for (let i = 0; i < 5; i++) box(0.24, 0.012, 0.02, ink, sx * 0.18, 0.058, -0.14 + i * 0.07, g); } } }
   else if (t === 'note') { box(0.42, 0.02, 0.3, mat('#fbf6e6'), 0, 0.01, 0, g); for (let i = 0; i < 3; i++) box(0.3, 0.022, 0.025, mat('#4a5a8a'), 0, 0.012, -0.08 + i * 0.08, g); }
   else if (t === 'bubble') makeBubbleInto(g, p);
   else if (t === 'cake') { const c1 = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.26, 16), mat(p.color || '#f4c6d6')); c1.position.y = 0.13; c1.castShadow = true; g.add(c1);
@@ -995,6 +999,9 @@ function lanternLevel(mode, tt, t, i) {
     case 'goOff': { const at = (mode.at || 0) + st; if (tt < at) return 1; if (tt < at + 0.25) return Math.floor(tt * 30) % 2 ? 1 : 0.2; return 0; }
     case 'goOn': { const at = (mode.at || 0) + st; return tt < at ? 0 : Math.min(1, (tt - at) * 5); }
     case 'pulse': return 0.75 + 0.25 * Math.sin(t * 4);
+    case 'dim': { const lv = mode.level ?? 0.25; return lv * (0.8 + 0.2 * Math.max(-1, Math.min(1, noise1(t * 7 + i * 3) * 1.5))); }
+    case 'level': { const a = mode.level ?? 0.25, b = mode.to ?? a, at = (mode.at || 0) + st, d = mode.dur || 1.2;
+      const k = Math.max(0, Math.min(1, (tt - at) / d)); return a + (b - a) * k; }
     default: return 1;
   }
 }

@@ -140,6 +140,9 @@ Example: `blocky/made/2026-12-27`.
 **Snow on one house** (per shot): `"snowRoofs":{"houseId": 0..1.6 | {"amt":0,"to":0.8,"start":s,"dur":s}}` puts a white snow cap on that house's roof and
 drifts around its base (grows with `to`). Pair it with local snow `"weather":[{"type":"snow","center":[x, z-2.5],"spread":[4.6,4],"top":10,"n":600}]` over the house.
 Keep local snow spread small (≤0.7) and n low (~50-120) around a person in close-ups, or the flakes fill the lens. Example: `blocky/made/2026-12-28`.
+**Lantern levels**: lantern mode `{"mode":"dim","level":0.4}` (weak, slightly flickering glow) and `{"mode":"level","level":0.1,"to":1,"at":s,"dur":s}`
+(fades brightness up or down). Prop `book` (open notebook with lines; `open:false` closed, `color` cover). Kitchen table top is at y 1.6: put table props
+at y ~1.61 with `interior:true` (the default plate sits at x 0.3). Example: `blocky/made/2026-12-29`.
 Cameras filming north houses must stay at z < 7 (z ≥ 7 is inside the south houses, which extend to z 13).
 **Camera**: preset `{"on": actorId | "lantern:id" | "house:id", "shot": extreme|close|medium|full|wide,
 "angle": deg around the subject (0 = in front), "push": 1 (push in) / -1 (pull out), "orbit": deg,
