@@ -143,6 +143,9 @@ Keep local snow spread small (≤0.7) and n low (~50-120) around a person in clo
 **Lantern levels**: lantern mode `{"mode":"dim","level":0.4}` (weak, slightly flickering glow) and `{"mode":"level","level":0.1,"to":1,"at":s,"dur":s}`
 (fades brightness up or down). Prop `book` (open notebook with lines; `open:false` closed, `color` cover). Kitchen table top is at y 1.6: put table props
 at y ~1.61 with `interior:true` (the default plate sits at x 0.3). Example: `blocky/made/2026-12-29`.
+**Wish orbs**: `orb` props take `bob` (float amplitude, e.g. 0.18), `appearAt` (sec, grows in), `popAt` (sec, bursts and vanishes); the glow scales with `r`
+(or `glowSize`). Over a north house roof: pos [x, 9.4, -10] (south: z +10); film from the street looking up (cam [x,1.8,0.4] look [x,7.4,-9] fov 60).
+Overhead view of both sides: cam pos [0,38,1.6] look [0,0,0] fov 58. Example: `blocky/made/2026-12-30`.
 Cameras filming north houses must stay at z < 7 (z ≥ 7 is inside the south houses, which extend to z 13).
 **Camera**: preset `{"on": actorId | "lantern:id" | "house:id", "shot": extreme|close|medium|full|wide,
 "angle": deg around the subject (0 = in front), "push": 1 (push in) / -1 (pull out), "orbit": deg,

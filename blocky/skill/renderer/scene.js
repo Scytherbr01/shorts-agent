@@ -482,7 +482,9 @@ function makeProp(p) {
     box(0.08, 0.6, 0.08, mat('#8a939e'), 0.5, 2.5, 0.58, g); box(0.08, 0.8, 0.08, mat('#8a939e'), 0.5, 1.3, 0.58, g); }
   else if (t === 'jar') { makeJarInto(g, p); g.userData.upright = true; }
   else if (t === 'orb') { const c = col(p.color || '#7fd6ff'); const m = new THREE.Mesh(new THREE.SphereGeometry(p.r || 0.14, 12, 8), new THREE.MeshBasicMaterial({ color: c }));
-    g.add(m); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexW, color: c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); sp.scale.set(1.2, 1.2, 1); g.add(sp); }
+    g.add(m); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexW, color: c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    const gs = p.glowSize || Math.max(1.2, (p.r || 0.14) * 6); sp.scale.set(gs, gs, 1); g.add(sp);
+    if (p.bob || p.popAt !== undefined || p.appearAt !== undefined) g.userData.orb = { spec: p, ph: (p.pos[0] * 1.7 + p.pos[2]) % 6.28 }; }
   else if (t === 'shelf') { const wd = mat('#6b4a2a', { map: plankTex('#6b4a2a') }); const W = p.w || 3.2, n = p.per || 5, rows = p.rows || 3;
     box(W, 0.12, 0.7, wd, 0, 0.06, 0, g); box(0.12, rows * 0.9 + 0.3, 0.7, wd, -W / 2, (rows * 0.9 + 0.3) / 2, 0, g); box(0.12, rows * 0.9 + 0.3, 0.7, wd, W / 2, (rows * 0.9 + 0.3) / 2, 0, g);
     box(W, rows * 0.9 + 0.3, 0.06, mat('#4a3320'), 0, (rows * 0.9 + 0.3) / 2, -0.33, g);
@@ -803,6 +805,12 @@ function updateMovingProps(s, tt) {
   for (const g of propRoot.children) { const w = g.userData.wall; if (!w || w.spec.hTo === undefined) continue; const p = w.spec;
     const k = Math.max(0, Math.min(1, (tt - (p.growStart || 0)) / (p.growDur || 1.2))); const h = w.H + (p.hTo - w.H) * ease(k);
     w.body.scale.y = h; w.cap.position.y = h + 0.15; }
+  // orbs (wishes): "bob" float amplitude, "appearAt" sec grows it in, "popAt" sec bursts it (quick swell then gone)
+  for (const g of propRoot.children) { const o = g.userData.orb; if (!o) continue; const p = o.spec;
+    if (p.bob) { if (!g.userData.move) { o.baseY ??= g.position.y; g.position.y = o.baseY; } g.position.y += Math.sin(tt * 1.8 + o.ph) * p.bob; }
+    let sc = 1; if (p.appearAt !== undefined) { const a = (tt - p.appearAt) / 0.6; sc = a <= 0 ? 0.001 : a >= 1 ? 1 : ease(a) * (1 + 0.25 * Math.sin(a * Math.PI)); }
+    if (p.popAt !== undefined && tt >= p.popAt) { const a = (tt - p.popAt) / 0.22; sc = a >= 1 ? 0.001 : 1 + a * 0.7; }
+    g.scale.setScalar((p.scale || 1) * sc); }
   for (const g of propRoot.children) if (g.userData.bellPivot && g.userData.swing) g.userData.bellPivot.rotation.z = Math.sin(tt * 5) * 0.35 * g.userData.swing;
   for (const g of propRoot.children) if (g.userData.knock) { const K = g.userData.knock; const ph = (tt * K.rate) % 1; const hit = ph < 0.3 ? Math.sin(ph / 0.3 * Math.PI * 3) : 0; K.leaf.position.z = 0.06 + Math.abs(hit) * 0.09; K.leaf.rotation.x = hit * 0.02; }
   for (const g of propRoot.children) if (g.userData.ring) { g.children.forEach(c => { c.position.x += 0; }); g.rotation.z = Math.sin(tt * 70) * 0.14; g.position.y = (g.userData.baseY ??= g.position.y) + Math.abs(Math.sin(tt * 35)) * 0.05; }
