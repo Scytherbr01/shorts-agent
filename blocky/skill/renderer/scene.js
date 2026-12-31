@@ -349,11 +349,13 @@ function makeDog(id, spec) {
 const lines = {};
 function makeLine(L) {
   const g = new THREE.Group(); const w = L.width || 0.6; const m = new THREE.MeshLambertMaterial({ color: col(L.color || '#2f7fe8'), emissive: col(L.color || '#2f7fe8'), emissiveIntensity: 0.35 });
-  const pts = L.points.slice(); if (L.closed) pts.push(pts[0]);
+  m.transparent = true;
+  const pts = L.points.slice(); if (L.closed) pts.push(pts[0]); const segs = []; let cum = 0;
   for (let i = 0; i + 1 < pts.length; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[i + 1]; const len = Math.hypot(x1 - x0, z1 - z0);
-    const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, len + w), m); b.position.set((x0 + x1) / 2, 0.03, (z0 + z1) / 2); b.rotation.y = Math.atan2(x1 - x0, z1 - z0); b.receiveShadow = true; g.add(b); }
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, len + w), m); b.position.set((x0 + x1) / 2, 0.03, (z0 + z1) / 2); b.rotation.y = Math.atan2(x1 - x0, z1 - z0); b.receiveShadow = true; g.add(b);
+    segs.push({ b, x0, z0, x1, z1, len, c0: cum }); cum += len; }
   const light = new THREE.PointLight(col(L.color || '#2f7fe8'), 0, 9, 1.4); g.add(light);
-  worldRoot.add(g); return { g, m, spec: L, light, base: col(L.color || '#2f7fe8') };
+  worldRoot.add(g); return { g, m, spec: L, light, base: col(L.color || '#2f7fe8'), segs, total: cum, w };
 }
 function updateLines(s, tt, t) {
   const night = ['night', 'dusk'].includes(s.time || story.time);
@@ -366,8 +368,17 @@ function updateLines(s, tt, t) {
     if (md.mode === 'flash') e = e + k * 2.2 + 0.3 * Math.sin(t * 20) * k;
     if (md.mode === 'glow') e = e + 0.9;
     L.m.emissiveIntensity = e;
+    // draw: reveal the line along its points (from..to of its length over start..start+dur); fade: opacity to 0
+    let p = 1; if (md.mode === 'draw' || md.draw) { const d = md.draw || md; const a = d.from ?? 0, b = d.to ?? 1;
+      const kk = Math.max(0, Math.min(1, (tt - (d.start || 0)) / Math.max(0.01, d.dur || s.dur))); p = a + (b - a) * (d.ease === false ? kk : ease(kk)); }
+    const reach = p * L.total;
+    for (const S of L.segs) { const f = Math.max(0, Math.min(1, (reach - S.c0) / Math.max(0.001, S.len))); S.b.visible = f > 0.001;
+      S.b.scale.z = Math.max(0.001, (f * S.len + L.w) / (S.len + L.w)); const fl = f * S.len / Math.max(0.001, S.len);
+      S.b.position.set(S.x0 + (S.x1 - S.x0) * fl / 2, 0.03, S.z0 + (S.z1 - S.z0) * fl / 2); }
+    let op = 1; if (md.fade) { const d = md.fade === true ? {} : md.fade; const kk = Math.max(0, Math.min(1, (tt - (d.start || 0)) / Math.max(0.01, d.dur || s.dur))); op = 1 - ease(kk); }
+    L.m.opacity = op; L.m.depthWrite = op > 0.99; if (op < 0.01) L.g.visible = false;
     const at = md.light || (s.cam && s.cam.look && Array.isArray(s.cam.look) ? [s.cam.look[0], s.cam.look[2]] : null);
-    if (night && at && md.mode !== 'off') { L.light.position.set(at[0], 1.2, at[1]); L.light.color.copy(L.m.color); L.light.intensity = 6 + e * 6; } else L.light.intensity = 0;
+    if (night && at && md.mode !== 'off') { L.light.position.set(at[0], 1.2, at[1]); L.light.color.copy(L.m.color); L.light.intensity = (6 + e * 6) * op; } else L.light.intensity = 0;
   }
 }
 

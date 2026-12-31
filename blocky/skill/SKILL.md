@@ -78,6 +78,9 @@ goOff(at, stagger) goOn(at). Use these as the "magic" for any rule (glowing keys
 **Painted lines** (world): `"lines":[{"id":"street","points":[[x,z],...],"closed":false,"color":"#2f8cff","width":0.6,"hidden":false}]`
 glowing stripes on the ground (borders, paths, a ring around a house). Per shot `"lines":{"street":"on|off|pulse|glow|flash"}`
 or `{"mode":"pulse","color":"#e03b3b"}`; unlisted lines use their default (hidden → off). At night/dusk they cast light near `cam.look`.
+**Growing / fading lines**: `{"mode":"draw","from":0,"to":1,"start":s,"dur":s,"ease":false}` reveals the line along its points (a trail being walked;
+match `dur` and an actor's `walkDur` to the shot length, and move the camera with them), or keep a mode and add `"draw":{...}`; `"fade":{"start":s,"dur":s}`
+fades it out (sunrise). Example: `blocky/made/2026-12-31`. Tip: an actor whose `walkDur` is longer than the shot walks out of a moving camera's frame.
 **Moving props**: any shot prop takes `"to":[x,y,z]` (travels over the shot; `moveDur`, `moveStart`, `"ease":false`),
 `"hop"`: bounce height, `"hops"`: bounces, `"spin":true` to roll. Props also include `ball` (color, r) and `note` (paper letter).
 **Changes on a person (per shot actor)**: `"hairTo":"#d6d6d6"` fades hair colour over the shot (`hairStart`, `hairDur`, default 1.2 s);
