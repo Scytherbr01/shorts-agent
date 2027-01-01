@@ -149,6 +149,11 @@ at y ~1.61 with `interior:true` (the default plate sits at x 0.3). Example: `blo
 **Wish orbs**: `orb` props take `bob` (float amplitude, e.g. 0.18), `appearAt` (sec, grows in), `popAt` (sec, bursts and vanishes); the glow scales with `r`
 (or `glowSize`). Over a north house roof: pos [x, 9.4, -10] (south: z +10); film from the street looking up (cam [x,1.8,0.4] look [x,7.4,-9] fov 60).
 Overhead view of both sides: cam pos [0,38,1.6] look [0,0,0] fov 58. Example: `blocky/made/2026-12-30`.
+**Door bells / windows**: small `bell` props (scale 0.24) by a door: north house at [x-2.3, 2.95, -6.72], south at [x+2.3, 2.95, 6.72]; `swing` 0..1 and `swingRate` (rad/s, ~14 for a
+ringing little bell). Per shot `"dings":{"rate":r,"start":s,"dur":d}` or `[sec,...]` adds ding sounds (mixed by finish.sh like coin hits). Per shot `"windows":{"houseId"|"*":"dark"|"on"|
+{"mode":"goOn"|"goOff","at":s,"dur":s}}` overrides a house's window glow (an empty house stays dark at night, then a light flicks on). Kid in bed from the feet end:
+cam pos [bx,5.4,bz+0.8] look [bx,0.6,bz-1.5] fov 46. Example: `blocky/made/2027-01-01`.
+**Emailing**: the Gmail file reference only works for a file inside the working folder (the repo); copy the MP4 there (e.g. a `.send/` folder, not committed) before attaching, then delete it.
 Cameras filming north houses must stay at z < 7 (z ≥ 7 is inside the south houses, which extend to z 13).
 **Camera**: preset `{"on": actorId | "lantern:id" | "house:id", "shot": extreme|close|medium|full|wide,
 "angle": deg around the subject (0 = in front), "push": 1 (push in) / -1 (pull out), "orbit": deg,

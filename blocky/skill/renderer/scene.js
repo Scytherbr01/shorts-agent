@@ -488,7 +488,7 @@ function makeProp(p) {
     const top = new THREE.Mesh(new THREE.SphereGeometry(0.46, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), bm); top.position.y = -0.2; pv.add(top);
     box(1.4, 0.18, 0.18, mat('#5b3a28'), 0, 0.05, 0, g); const lip = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.08, 6, 20), bm); lip.rotation.x = Math.PI / 2; lip.position.y = -1.7; pv.add(lip);
     const cl = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), mat('#5a4a2a')); cl.position.y = -1.75; pv.add(cl);
-    g.userData.bellPivot = pv; if (p.swing) g.userData.swing = p.swing; }
+    g.userData.bellPivot = pv; if (p.swing) g.userData.swing = p.swing; if (p.swingRate) g.userData.swingRate = p.swingRate; }
   else if (t === 'fridge') { box(1.3, 3.0, 1.1, mat('#eef2f5'), 0, 1.5, 0, g); box(1.32, 0.04, 1.12, mat('#b8c0c8'), 0, 2.0, 0, g);
     box(0.08, 0.6, 0.08, mat('#8a939e'), 0.5, 2.5, 0.58, g); box(0.08, 0.8, 0.08, mat('#8a939e'), 0.5, 1.3, 0.58, g); }
   else if (t === 'jar') { makeJarInto(g, p); g.userData.upright = true; }
@@ -822,7 +822,7 @@ function updateMovingProps(s, tt) {
     let sc = 1; if (p.appearAt !== undefined) { const a = (tt - p.appearAt) / 0.6; sc = a <= 0 ? 0.001 : a >= 1 ? 1 : ease(a) * (1 + 0.25 * Math.sin(a * Math.PI)); }
     if (p.popAt !== undefined && tt >= p.popAt) { const a = (tt - p.popAt) / 0.22; sc = a >= 1 ? 0.001 : 1 + a * 0.7; }
     g.scale.setScalar((p.scale || 1) * sc); }
-  for (const g of propRoot.children) if (g.userData.bellPivot && g.userData.swing) g.userData.bellPivot.rotation.z = Math.sin(tt * 5) * 0.35 * g.userData.swing;
+  for (const g of propRoot.children) if (g.userData.bellPivot && g.userData.swing) g.userData.bellPivot.rotation.z = Math.sin(tt * (g.userData.swingRate || 5)) * 0.35 * g.userData.swing;
   for (const g of propRoot.children) if (g.userData.knock) { const K = g.userData.knock; const ph = (tt * K.rate) % 1; const hit = ph < 0.3 ? Math.sin(ph / 0.3 * Math.PI * 3) : 0; K.leaf.position.z = 0.06 + Math.abs(hit) * 0.09; K.leaf.rotation.x = hit * 0.02; }
   for (const g of propRoot.children) if (g.userData.ring) { g.children.forEach(c => { c.position.x += 0; }); g.rotation.z = Math.sin(tt * 70) * 0.14; g.position.y = (g.userData.baseY ??= g.position.y) + Math.abs(Math.sin(tt * 35)) * 0.05; }
 }
@@ -1029,6 +1029,19 @@ function updateLanterns(s, tt, t) {
   let i = 0;
   for (const k in houses) { const H = houses[k]; if (!H.lantern) continue; const mode = L[k] ?? L['*'] ?? 'on'; setLantern(H.lantern, lanternLevel(mode, tt, t, i++)); }
   let j = 0; for (const g of propRoot.children) if (g.userData.lantern) { g.userData.lantern.night = true; setLantern(g.userData.lantern, lanternLevel(L.props || 'on', tt, t, j++)); }
+  updateWindows(s, tt);
+}
+// per shot "windows": {"houseId"|"*": "dark"|"on"|{"mode":"goOn"|"goOff","at":s,"dur":s,"flicker":true}} (unlisted = normal for the time of day)
+const WIN_DARK = new THREE.Color(0x14171d), WIN_WARM = new THREE.Color(0xffc870);
+function updateWindows(s, tt) {
+  const W = s.windows; if (!W) return;
+  for (const k in houses) { const H = houses[k]; if (!H.winM) continue; let m = W[k] ?? W['*']; if (m === undefined) continue;
+    if (typeof m === 'string') m = { mode: m };
+    let lv = m.mode === 'on' ? 1 : 0;
+    if (m.mode === 'goOn' || m.mode === 'goOff') { const kk = Math.max(0, Math.min(1, (tt - (m.at || 0)) / (m.dur || 0.35)));
+      lv = m.mode === 'goOn' ? kk : 1 - kk;
+      if (m.flicker !== false && kk > 0 && kk < 1) lv *= (Math.sin(tt * 60) > 0 ? 1 : 0.3); }
+    H.winM.color.copy(WIN_DARK).lerp(WIN_WARM, lv); }
 }
 
 // ---------- captions & frame ----------
@@ -1138,6 +1151,11 @@ async function init(cfg) {
   for (const sh of shots) for (const rs of (sh.coinRain || [])) { const rate = rs.rate || 3, st = rs.start || 0, dur = rs.dur ?? 99;
     const tf = Math.sqrt(2 * (9 - (typeof rs.on === 'string' ? 2.3 : 0.05)) / 25);
     for (let i = 0; i <= 90; i++) { const ts = st + i / rate; if (ts > Math.min(sh.dur, st + dur)) break; const th = sh.start + ts + tf; if (th < sh.end) window.coinHits.push(+th.toFixed(3)); } }
+  // per shot "dings": {"rate":r,"start":s,"dur":d} or [sec,...]: extra ding sounds (e.g. a ringing bell), mixed by finish.sh like coin hits
+  for (const sh of shots) { const dg = sh.dings; if (!dg) continue;
+    const list = Array.isArray(dg) ? dg : (() => { const o = [], r = dg.rate || 3, st = dg.start || 0, du = dg.dur ?? 99; for (let ts = st; ts <= Math.min(sh.dur, st + du); ts += 1 / r) o.push(ts); return o; })();
+    for (const ts of list) { const th = sh.start + ts; if (th < sh.end) window.coinHits.push(+th.toFixed(3)); } }
+  window.coinHits.sort((a, b) => a - b);
   return { duration, shots: shots.map(s => ({ idx: s.idx, start: s.start, end: s.end, note: s.note || '' })) };
 }
 window.init = init; window.renderAt = renderAt;
