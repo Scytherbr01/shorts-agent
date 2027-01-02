@@ -532,6 +532,19 @@ function makeProp(p) {
     if (p.crack) { const [cx, cy] = p.crack; const cm = new THREE.MeshBasicMaterial({ color: col(p.crackColor || '#ffe7a0') });
       for (let i = 0; i < 4; i++) box(0.1, 0.24, Dp + 0.06, cm, cx + (i % 2 ? 0.05 : -0.04), cy - 0.36 + i * 0.22, 0, g);
       if (p.crackGlow !== false) for (const sz of [-1, 1]) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexW, color: col(p.crackColor || '#ffe7a0'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.8 })); sp.scale.set(1.3, 1.6, 1); sp.position.set(cx, cy, sz * (Dp / 2 + 0.1)); g.add(sp); } } }
+  else if (t === 'flower' || t === 'flowers') { // blocky flowers: "flower" = one, "flowers" = patch (w, d, n, seed, colors); face/turnTo heads, growAt/growStart pops them up
+    const r = mulberry(p.seed || 11), cs = p.colors || (p.color ? [p.color] : ['#ff5a8a', '#ffd23a', '#ff8a2a', '#b06bff', '#ff4a4a', '#ffffff']);
+    const n = t === 'flower' ? 1 : (p.n || 40), W = p.w || 4, Dd = p.d || 2; const list = [];
+    for (let i = 0; i < n; i++) { const x = t === 'flower' ? 0 : (r() - 0.5) * W, z = t === 'flower' ? 0 : (r() - 0.5) * Dd;
+      const f = new THREE.Group(); f.position.set(x, 0, z); g.add(f); const h = (p.h || 0.75) * (t === 'flower' ? 1 : 0.75 + r() * 0.5), sz = p.size || 1;
+      const sb = box(0.06, h, 0.06, mat('#3f8f3a'), 0, h / 2, 0, f); sb.castShadow = false; box(0.22, 0.04, 0.09, mat('#4aa043'), 0.1, h * 0.45, 0, f).castShadow = false;
+      const hd = new THREE.Group(); hd.position.y = h; hd.scale.setScalar(sz); f.add(hd); const pm = mat(cs[Math.floor(r() * cs.length)]);
+      for (const [px, py] of [[0.13, 0], [-0.13, 0], [0, 0.13], [0, -0.13]]) box(0.16, 0.16, 0.05, pm, px, py, 0, hd).castShadow = false;
+      box(0.13, 0.13, 0.08, mat(p.center || '#f2b51c'), 0, 0, 0.02, hd).castShadow = false;
+      list.push({ f, hd, x, z, gd: r(), ph: r() * 6.28 }); }
+    g.userData.flw = { spec: p, list }; if (t === 'flower') g.userData.upright = true; }
+  else if (t === 'patch') { const pb = box(p.w || 6, 0.04, p.d || 3, mat(p.color || '#6b4a2e'), 0, 0.04, 0, g); pb.castShadow = false; pb.receiveShadow = true;
+    const r = mulberry(p.seed || 4); for (let i = 0; i < (p.clods ?? 14); i++) box(0.2 + r() * 0.2, 0.08, 0.2 + r() * 0.2, mat(p.clodColor || '#58391f'), (r() - 0.5) * (p.w || 6) * 0.9, 0.08, (r() - 0.5) * (p.d || 3) * 0.9, g).castShadow = false; }
   else box(0.5, 0.5, 0.5, mat(p.color || '#999'), 0, 0.25, 0, g);
   if (p.pos) g.position.set(...p.pos);
   if (p.rot) g.rotation.y = p.rot * D2R;
@@ -822,6 +835,16 @@ function updateMovingProps(s, tt) {
     let sc = 1; if (p.appearAt !== undefined) { const a = (tt - p.appearAt) / 0.6; sc = a <= 0 ? 0.001 : a >= 1 ? 1 : ease(a) * (1 + 0.25 * Math.sin(a * Math.PI)); }
     if (p.popAt !== undefined && tt >= p.popAt) { const a = (tt - p.popAt) / 0.22; sc = a >= 1 ? 0.001 : 1 + a * 0.7; }
     g.scale.setScalar((p.scale || 1) * sc); }
+  // flowers: heads face "face":[x,z] (or turn to "turnTo" over turnStart/turnDur), sway; "growAt" (flower) / "growStart"+"growDur" (patch, staggered) pop them up
+  for (const g of propRoot.children) { const F = g.userData.flw; if (!F) continue; const p = F.spec;
+    const kt = p.turnTo ? ease(Math.max(0, Math.min(1, (tt - (p.turnStart || 0)) / (p.turnDur || 1.2)))) : 0;
+    for (const q of F.list) { const wx = g.position.x + q.x, wz = g.position.z + q.z;
+      const yaw = (pt) => pt ? Math.atan2(pt[0] - wx, pt[1] - wz) : (p.type === 'flower' ? 0 : (q.ph - 3.14) * 0.6);
+      let a0 = yaw(p.face), a = a0; if (p.turnTo) { let a1 = yaw(p.turnTo); while (a1 - a0 > Math.PI) a1 -= 6.283; while (a0 - a1 > Math.PI) a1 += 6.283; a = lerp(a0, a1, kt); }
+      q.hd.rotation.set(-0.25, a, Math.sin(tt * 2 + q.ph) * 0.08);
+      let sc = 1; const gs = p.growAt !== undefined ? p.growAt : p.growStart !== undefined ? p.growStart + q.gd * (p.growDur || 1.5) : undefined;
+      if (gs !== undefined) { const k = (tt - gs) / 0.35; sc = k <= 0 ? 0.001 : k >= 1 ? 1 : ease(k) * (1 + 0.3 * Math.sin(k * Math.PI)); }
+      q.f.scale.setScalar(sc); } }
   for (const g of propRoot.children) if (g.userData.bellPivot && g.userData.swing) g.userData.bellPivot.rotation.z = Math.sin(tt * (g.userData.swingRate || 5)) * 0.35 * g.userData.swing;
   for (const g of propRoot.children) if (g.userData.knock) { const K = g.userData.knock; const ph = (tt * K.rate) % 1; const hit = ph < 0.3 ? Math.sin(ph / 0.3 * Math.PI * 3) : 0; K.leaf.position.z = 0.06 + Math.abs(hit) * 0.09; K.leaf.rotation.x = hit * 0.02; }
   for (const g of propRoot.children) if (g.userData.ring) { g.children.forEach(c => { c.position.x += 0; }); g.rotation.z = Math.sin(tt * 70) * 0.14; g.position.y = (g.userData.baseY ??= g.position.y) + Math.abs(Math.sin(tt * 35)) * 0.05; }
@@ -907,6 +930,7 @@ function poseHuman(a, spec, tt, dur, t, s) {
     case 'hips': A[0].rotation.z = -0.7; A[1].rotation.z = 0.7; A[0].rotation.x = 0.3; A[1].rotation.x = 0.3; break;
     case 'think': A[1].rotation.x = -2.0; A[1].rotation.z = -0.4; Hd.rotation.z = 0.12; break;
     case 'lean': B.rotation.x = 0.18; break;
+    case 'laugh': { const b = Math.sin(t * 15); Hd.rotation.x = -0.28 + b * 0.07; B.rotation.x = -0.06 + Math.abs(b) * 0.05; B.position.y = Math.abs(b) * 0.05; A[0].rotation.x = -0.75; A[1].rotation.x = -0.75; A[0].rotation.z = 0.55; A[1].rotation.z = -0.55; break; }
     case 'lie': B.rotation.x = -Math.PI / 2; B.position.y = 0.35; A[0].rotation.z = -0.15; A[1].rotation.z = 0.15; break;
     case 'sit': L[0].rotation.x = -1.5; L[1].rotation.x = -1.5; B.position.y = -0.5; break;
     // dance moves (noon dance): dance (disco point), twist, robot, flail, spin, chicken
@@ -953,6 +977,7 @@ function poseDog(a, spec, tt, dur, t, s) {
   a.body.position.y = walking ? Math.abs(Math.sin(tt * 12)) * 0.05 : 0;
   a.head.rotation.x = spec.anim === 'sniff' ? 0.35 + Math.sin(t * 10) * 0.08 : Math.sin(t * 2) * 0.05;
   a.head.rotation.z = spec.anim === 'tilt' ? 0.35 : spec.anim === 'wiggle' ? Math.sin(t * 9) * 0.3 : 0;
+  if (spec.anim === 'chase') { a.root.rotation.y = yaw + tt * 8; a.root.position.x += Math.sin(tt * 8) * 0.25; a.root.position.z += Math.cos(tt * 8) * 0.25; a.tail.rotation.y = Math.sin(t * 22) * 0.8; a.legs.forEach((l, i) => l.rotation.x = Math.sin(tt * 16 + (i % 2) * Math.PI) * 0.6); }
   if (spec.anim === 'wiggle') { a.tail.rotation.y = Math.sin(t * 22) * 0.8; a.body.rotation.z = Math.sin(t * 9) * 0.25; a.body.position.y = Math.abs(Math.sin(t * 9)) * 0.12; a.root.rotation.y = yaw + Math.sin(t * 4.5) * 0.35; } else a.body.rotation.z = 0;
   a.jaw.rotation.x = spec.talk && isSpeaking(t) ? (Math.floor(t * 9) % 2 === 0 ? 0.55 : 0.1) : 0;
   if (spec.headUp) a.head.rotation.x -= spec.headUp * D2R;

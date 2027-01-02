@@ -153,6 +153,11 @@ Overhead view of both sides: cam pos [0,38,1.6] look [0,0,0] fov 58. Example: `b
 ringing little bell). Per shot `"dings":{"rate":r,"start":s,"dur":d}` or `[sec,...]` adds ding sounds (mixed by finish.sh like coin hits). Per shot `"windows":{"houseId"|"*":"dark"|"on"|
 {"mode":"goOn"|"goOff","at":s,"dur":s}}` overrides a house's window glow (an empty house stays dark at night, then a light flicks on). Kid in bed from the feet end:
 cam pos [bx,5.4,bz+0.8] look [bx,0.6,bz-1.5] fov 46. Example: `blocky/made/2027-01-01`.
+**Flowers** (props): `flower` (one; `h` stem, `size`, `color`, `center`) and `flowers` (a patch: `w`, `d`, `n`, `seed`, `colors`, `h`). Heads face `face:[x,z]`
+(or turn to `turnTo:[x,z]` over `turnStart`/`turnDur`) and sway; `growAt` (single) or `growStart`+`growDur` (patch, staggered) pops them out of the ground.
+Prop `patch` is a flat dirt yard (`w`, `d`, `color`). Human anim `laugh` (shaking, head back, hands on belly); dog anim `chase` (spins after its tail).
+Characters are big (a 0.85 kid fills a fov-50 frame from ~3 units): for feet/ground shots put the camera 4-5 away. Held flowers don't show well: place a
+`flower` prop by the hand instead (e.g. 0.4 to the side, y 1.1). Example: `blocky/made/2027-01-02`.
 **Emailing**: the Gmail file reference only works for a file inside the working folder (the repo); copy the MP4 there (e.g. a `.send/` folder, not committed) before attaching, then delete it.
 Cameras filming north houses must stay at z < 7 (z ≥ 7 is inside the south houses, which extend to z 13).
 **Camera**: preset `{"on": actorId | "lantern:id" | "house:id", "shot": extreme|close|medium|full|wide,
